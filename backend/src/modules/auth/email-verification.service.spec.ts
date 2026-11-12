@@ -1,4 +1,5 @@
 import { ConfigService } from "@nestjs/config";
+import { AppException } from "../../common/errors/app.exception";
 import { PrismaService } from "../../prisma/prisma.service";
 import { MailService } from "../mail/mail.service";
 import {
@@ -106,6 +107,18 @@ describe("EmailVerificationService", () => {
         resendAfterSeconds: 60,
       });
     });
+
+    it("consumes any previously active code before issuing a new one", async () => {
+      const { service, prisma } = createService();
+
+      await service.issueForUser(USER);
+
+      expect(prisma.emailVerificationCode.updateMany).toHaveBeenCalledWith({
+        where: { userId: USER.id, consumedAt: null },
+        data: { consumedAt: expect.any(Date) },
+      });
+      expect(prisma.emailVerificationCode.create).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("resend", () => {
@@ -208,8 +221,14 @@ describe("EmailVerificationService", () => {
       });
       prisma.emailVerificationCode.update.mockResolvedValue({ attempts: 1 });
 
-      await expect(service.verify(USER.email, "000000")).rejects.toMatchObject({
+      const error = await service
+        .verify(USER.email, "000000")
+        .catch((caught: unknown) => caught);
+
+      expect(error).toMatchObject({ code: "AUTH_OTP_INVALID" });
+      expect((error as AppException).getResponse()).toMatchObject({
         code: "AUTH_OTP_INVALID",
+        details: { attemptsRemaining: 4 },
       });
       expect(prisma.emailVerificationCode.update).toHaveBeenCalledWith({
         where: { id: "code-1" },

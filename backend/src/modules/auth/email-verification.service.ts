@@ -157,7 +157,10 @@ export class EmailVerificationService {
 
       throw AppException.badRequest(
         ERROR_CODES.OTP_INVALID,
-        "The verification code is invalid.",
+        "The verification code is invalid or has been replaced by a newer code.",
+        {
+          attemptsRemaining: Math.max(this.maxAttempts - updated.attempts, 0),
+        },
       );
     }
 

@@ -1,8 +1,21 @@
 import { createHmac } from "node:crypto";
+import { Algorithm, hash } from "@node-rs/argon2";
 import { DeviceStatus, PrismaClient } from "@prisma/client";
-import { hashPassword } from "../src/common/utils/password";
 
 const prisma = new PrismaClient();
+
+// Keep in sync with src/common/utils/password.ts. Inlined so the seed also runs
+// from the runtime Docker image, which only ships dist/, prisma/ and node_modules.
+const ARGON2_OPTIONS = {
+  algorithm: Algorithm.Argon2id,
+  memoryCost: 19_456,
+  timeCost: 2,
+  parallelism: 1,
+} as const;
+
+function hashPassword(password: string): Promise<string> {
+  return hash(password, ARGON2_OPTIONS);
+}
 
 const DEMO_EMAIL = process.env.SEED_DEMO_EMAIL ?? "demo@medisense.local";
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "Demo1234!";
