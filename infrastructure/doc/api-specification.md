@@ -138,7 +138,7 @@ Collections add pagination metadata:
 | `AUTH_EMAIL_TAKEN` | 409 | Email already registered |
 | `AUTH_EMAIL_NOT_VERIFIED` | 403 | Login rejected until the email address is verified |
 | `AUTH_EMAIL_ALREADY_VERIFIED` | 409 | Verification attempted for an already verified email |
-| `AUTH_OTP_INVALID` | 400 | Verification code is wrong or no code was issued |
+| `AUTH_OTP_INVALID` | 400 | Verification code is wrong, was superseded by a newer code, or no code was issued. `details.attemptsRemaining` reports the attempts left for the active code. |
 | `AUTH_OTP_EXPIRED` | 400 | Verification code has expired |
 | `AUTH_OTP_TOO_MANY_ATTEMPTS` | 429 | Too many invalid code attempts; request a new code |
 | `AUTH_OTP_RESEND_TOO_SOON` | 429 | Resend requested inside the cooldown window |
@@ -354,7 +354,7 @@ does not need a second login round-trip.
 
 Errors:
 
-- `400 AUTH_OTP_INVALID` (also returned for unknown email addresses)
+- `400 AUTH_OTP_INVALID` (also returned for unknown email addresses; the body includes `details.attemptsRemaining`)
 - `400 AUTH_OTP_EXPIRED`
 - `409 AUTH_EMAIL_ALREADY_VERIFIED`
 - `429 AUTH_OTP_TOO_MANY_ATTEMPTS`
