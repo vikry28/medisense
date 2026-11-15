@@ -14,18 +14,19 @@ MQTT contracts live in [`api-specification.md`](./api-specification.md).
 
 | Area | Status |
 | --- | --- |
-| REST API (auth, users, devices, measurements, alerts, health) | Implemented |
+| REST API (auth, users, devices, measurements, ECG, alerts, health) | Implemented |
 | Email verification via 6-digit OTP | Implemented |
 | PostgreSQL schema + migrations + seed | Implemented |
-| MQTT ingestion (telemetry + device status/LWT) | Implemented |
+| MQTT ingestion (telemetry + ECG waveform + device status/LWT) | Implemented |
+| ECG storage, REST history and `ecg:update` streaming | Implemented |
 | Socket.IO real-time gateway | Implemented |
 | Docker Compose (PostgreSQL, Mailpit, Mosquitto with TLS, backend) | Implemented |
 | Unit tests | Implemented |
 | Database-backed API e2e tests | Implemented, opt-in locally via `TEST_DATABASE_URL`; run in GitHub Actions |
 | CI (format, build, unit, e2e) | Implemented in `.github/workflows/ci.yml` |
+| ESP32 firmware (PlatformIO + Arduino) | Implemented in `firmware/` |
 | PDF export, push notifications, caregiver/admin | Out of scope |
 | MQTT simulator application | Next milestone |
-| ESP32 firmware | Next milestone |
 
 The backend is a single NestJS 11 application. It exposes three entry points:
 
@@ -41,7 +42,7 @@ The backend is a single NestJS 11 application. It exposes three entry points:
 ```mermaid
 flowchart LR
   subgraph Devices["Device layer"]
-    ESP["ESP32 + MAX30102<br/>+ temperature sensor"]
+    ESP["ESP32 + MAX30102<br/>+ MAX30205 + AD8232"]
     SIM["MQTT simulator<br/>(next milestone)"]
   end
 
@@ -52,8 +53,9 @@ flowchart LR
   subgraph Backend["Backend layer — NestJS 11"]
     CONSUMER["MqttModule<br/>consumer + router"]
     INGEST["MeasurementIngestionService<br/>validate · dedupe · persist"]
+    ECG["EcgIngestionService<br/>validate · dedupe · persist"]
     ALERTS["AlertsService<br/>threshold evaluation"]
-    REST["REST API<br/>Auth · Users · Devices<br/>Measurements · Alerts · Health"]
+    REST["REST API<br/>Auth · Users · Devices<br/>Measurements · ECG · Alerts · Health"]
     EVENTS["EventEmitter2<br/>in-process events"]
     WS["RealtimeModule<br/>Socket.IO /realtime"]
   end
@@ -68,13 +70,16 @@ flowchart LR
 
   ESP -- "MQTT publish (QoS 1)" --> MQ
   SIM -- "MQTT publish (QoS 1)" --> MQ
-  MQ -- "subscribe telemetry + status" --> CONSUMER
+  MQ -- "subscribe telemetry + ecg + status" --> CONSUMER
   CONSUMER --> INGEST
+  CONSUMER --> ECG
   INGEST --> ALERTS
   INGEST --> PG
+  ECG --> PG
   ALERTS --> PG
   REST --> PG
   INGEST --> EVENTS
+  ECG --> EVENTS
   ALERTS --> EVENTS
   CONSUMER --> EVENTS
   EVENTS --> WS
@@ -101,22 +106,26 @@ flowchart LR
 
 The ESP32 firmware (or simulator) is responsible for:
 
-- sampling the MAX30102 (heart rate / SpO2) and temperature sensor,
+- sampling the MAX30102 (heart rate / SpO2), the MAX30205 (body temperature) and
+  the AD8232 (raw ECG) front ends,
 - filtering and validating raw readings,
 - assigning a unique `messageId` and a monotonic `sequence`,
 - publishing a JSON telemetry payload to
   `medisense/device/{deviceCode}/telemetry` with QoS 1,
+- sampling the ECG at 250 Hz and publishing one-second batches to
+  `medisense/device/{deviceCode}/ecg` with QoS 1,
 - publishing `online`/`offline` status and configuring an MQTT Last Will,
 - buffering locally and retrying while the network is unavailable.
 
 Devices only know the broker and their own credentials. They never call the REST
-API and never receive user tokens.
+API and never receive user tokens. The reference firmware lives in
+[`../../firmware`](../../firmware) and runs on an ESP-WROOM-32 using PlatformIO.
 
 ### 3.2 Mosquitto
 
 - Authenticates every client with a username/password file.
 - Enforces a topic ACL:
-  - the backend user may read every device's telemetry/status and write
+  - the backend user may read every device's telemetry/ECG/status and write
     commands,
   - each device may publish only its own `%u` topics.
 - Persists queued messages and supports retained status messages.
@@ -131,6 +140,7 @@ API and never receive user tokens.
 | `UsersModule` | Profile read/update, password change |
 | `DevicesModule` | Pairing, unpairing, rename, presence sweeper, device connection alerts |
 | `MeasurementsModule` | Telemetry ingestion, history, latest, series |
+| `EcgModule` | Raw ECG batch ingestion, latest/history queries, retention sweep |
 | `AlertsModule` | Threshold configuration, evaluation, alert history, device connection alerts |
 | `MqttModule` | Broker connection, topic routing, status handling |
 | `RealtimeModule` | Socket.IO authentication, rooms, event fan-out |
@@ -154,8 +164,9 @@ Cross-cutting behaviour:
 ### 3.4 PostgreSQL
 
 PostgreSQL is the system of record for users, email verification codes, sessions,
-devices, assignments, measurements, thresholds and alerts. Prisma provides the
-typed client and migrations. The schema is described in section 6.
+devices, assignments, measurements, ECG batches, thresholds and alerts. Prisma
+provides the typed client and migrations. The schema is described in section 6.
+ECG batches use a native `integer[]` column, so no extension is required.
 
 ### 3.5 Flutter client
 
@@ -166,8 +177,10 @@ behaviour:
 - refresh the access token before expiry and reconnect the socket with the new
   token,
 - re-join the device room after a reconnect,
-- use REST snapshots (`/measurements/latest`, `/measurements/series`) to
-  bootstrap the UI, then apply WebSocket deltas,
+- use REST snapshots (`/measurements/latest`, `/measurements/series`,
+  `/ecg/latest`) to bootstrap the UI, then apply WebSocket deltas,
+- append `ecg:update` samples to a rolling waveform buffer and resync with
+  `GET /ecg?from=&to=` after a reconnect,
 - reconnect with exponential backoff and show a connection indicator.
 
 ---
@@ -385,7 +398,7 @@ Two independent mechanisms keep `devices.status` accurate:
    backend marks `ONLINE` devices whose `last_seen_at` is older than
    `DEVICE_OFFLINE_THRESHOLD_SECONDS` (default 90 s) as `OFFLINE`.
 
-Every telemetry message also refreshes `last_seen_at` and sets the device
+Every telemetry or ECG batch also refreshes `last_seen_at` and sets the device
 `ONLINE`. Status changes are emitted as `device:status` to the owner's room. An
 `ONLINE → OFFLINE` transition is applied with a conditional update in the same
 transaction that inserts one `DEVICE_CONNECTION` alert, which deduplicates
@@ -409,6 +422,8 @@ sequenceDiagram
 
   E->>G: measurement.created
   G->>F: measurement:update (device room)
+  E->>G: ecg.created
+  G->>F: ecg:update (device room)
   E->>G: alert.created
   G->>F: alert:new (user room)
   E->>G: device.status.changed
@@ -418,12 +433,49 @@ sequenceDiagram
 - The gateway authenticates during the Socket.IO handshake using
   `auth.token` (or an `Authorization: Bearer` header).
 - Invalid tokens are disconnected immediately.
-- `measurement:update` is scoped to a device room so a user can subscribe only
-  to devices they own.
+- `measurement:update` and `ecg:update` are scoped to a device room so a user can
+  subscribe only to devices they own.
 - Alerts and device status are scoped to the user room (all of the user's
   sessions).
 - Domain services never import the gateway. They emit typed events through
   `EventEmitter2`, keeping ingestion/testing independent of Socket.IO.
+
+### 4.7 ECG waveform ingestion
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant D as ESP32 (AD8232)
+  participant M as Mosquitto
+  participant Q as MqttModule
+  participant S as EcgIngestionService
+  participant P as PostgreSQL
+  participant E as EventEmitter2
+  participant G as RealtimeGateway
+  participant F as Flutter
+
+  D->>D: sample 250 Hz for 1 s (250 ADC values)
+  D->>M: publish ecg batch (QoS 1)
+  M->>Q: medisense/device/{code}/ecg
+  Q->>S: ingest(code, payload)
+  S->>S: validate JSON, ranges, timestamp, deviceCode
+  S->>P: insert ecg_batches + touch device presence
+  S->>E: ECG_CREATED
+  E->>G: ecg.created
+  G->>F: ecg:update (device room)
+```
+
+- The firmware samples on a dedicated FreeRTOS task so TLS work on the main task
+  cannot disturb the 4 ms cadence, and keeps a small queue of finished batches.
+- Each batch carries a `messageId`; `(device_id, message_id)` is unique, so QoS 1
+  redelivery and offline replay are idempotent.
+- A batch also acts as a presence heartbeat: it sets the device `ONLINE` and
+  refreshes `last_seen_at` in the same transaction.
+- REST reads (`/ecg/latest`, `/ecg`) serve the graph bootstrap and gap filling;
+  the WebSocket event serves the live append.
+- A retention sweep deletes batches older than `ECG_RETENTION_HOURS` (default 24)
+  every `ECG_RETENTION_SWEEP_INTERVAL_MS` (default 1 hour). The raw waveform is
+  large, so it is deliberately short-lived and never used for alerts.
 
 ---
 
@@ -437,6 +489,7 @@ flowchart TD
   APP --> USERS[UsersModule]
   APP --> DEVICES[DevicesModule]
   APP --> MEAS[MeasurementsModule]
+  APP --> ECG[EcgModule]
   APP --> ALERTS[AlertsModule]
   APP --> MQTT[MqttModule]
   APP --> RT[RealtimeModule]
@@ -448,7 +501,9 @@ flowchart TD
   AUTH --> MAIL[MailModule]
   MEAS --> DEVICES
   MEAS --> ALERTS
+  ECG --> DEVICES
   MQTT --> MEAS
+  MQTT --> ECG
   MQTT --> DEVICES
   RT --> DEVICES
   HEALTH --> MQTT
@@ -496,6 +551,11 @@ History endpoints use opaque cursor pagination:
 `AVG()` to produce chart points. This requires PostgreSQL 14+; the project uses
 PostgreSQL 18. The range is limited to 5,000 buckets to protect the database.
 
+ECG history uses a different strategy: `GET /ecg` reads a bounded number of
+whole batches (max 120) and applies min–max downsampling in application code, so
+spikes stay visible even when a 30-second window is reduced to a few hundred
+points.
+
 ### 5.5 Configuration validation
 
 Joi validates the environment at boot. Important constraints:
@@ -525,6 +585,8 @@ erDiagram
   DEVICES ||--o{ DEVICE_ASSIGNMENTS : assigned
   USERS ||--o{ MEASUREMENTS : owns
   DEVICES ||--o{ MEASUREMENTS : produces
+  USERS ||--o{ ECG_BATCHES : owns
+  DEVICES ||--o{ ECG_BATCHES : produces
   USERS ||--o{ ALERT_CONFIGS : configures
   USERS ||--o{ ALERTS : receives
   DEVICES ||--o{ ALERTS : triggers
@@ -611,6 +673,19 @@ erDiagram
     timestamptz updated_at
   }
 
+  ECG_BATCHES {
+    uuid id PK
+    uuid device_id FK
+    uuid user_id FK
+    varchar message_id
+    bigint sequence
+    int sample_rate
+    int[] samples
+    boolean lead_off
+    timestamptz measured_at
+    timestamptz received_at
+  }
+
   ALERTS {
     uuid id PK
     uuid user_id FK
@@ -637,10 +712,10 @@ older codes for the user, and successful verification consumes the rest.
 Existing accounts are backfilled as verified by the migration so they are not
 locked out.
 
-**`user_id` on measurements and alerts.** The active assignment is enough to
-authorize ingestion, but denormalizing the owner onto each row means history
-queries never need to join through `device_assignments`, and history survives an
-unpair. Authorization is a simple `WHERE user_id = ...`.
+**`user_id` on measurements, ECG batches and alerts.** The active assignment is
+enough to authorize ingestion, but denormalizing the owner onto each row means
+history queries never need to join through `device_assignments`, and history
+survives an unpair. Authorization is a simple `WHERE user_id = ...`.
 
 **Assignment history instead of a `user_id` column on devices.** A device can be
 paired, unpaired and paired again. Keeping assignment rows preserves the audit
@@ -656,7 +731,21 @@ CREATE UNIQUE INDEX "device_assignments_active_device_unique"
 ```
 
 **Idempotency.** `@@unique([deviceId, messageId])` makes telemetry replay-safe.
-Duplicate MQTT deliveries (QoS 1 is at-least-once) are ignored.
+Duplicate MQTT deliveries (QoS 1 is at-least-once) are ignored. `ecg_batches`
+uses the same unique pair, so an offline replay from the device cannot create
+duplicate waveform rows.
+
+**ECG batch storage.** A batch is one row with a native `integer[]` of raw
+12-bit ADC values instead of one row per sample. At 250 Hz that reduces 250
+inserts per second per device to one, and the array travels with the REST/WS
+payload without a join. `(device_id, measured_at DESC)` supports the per-device
+graph, and `(user_id, measured_at DESC)` supports owner-scoped queries. The
+waveform is short-lived: `EcgRetentionService` deletes rows older than
+`ECG_RETENTION_HOURS` (default 24) so the table does not grow without bound.
+
+**No ECG alerts.** ECG batches are intentionally excluded from alert evaluation.
+They are a waveform for visual monitoring, not a clinically validated rhythm
+analysis, and adding derived features would imply a diagnostic claim.
 
 **Alert deduplication.** `@@unique([measurementId, parameter])` prevents two
 threshold alerts for the same parameter on the same measurement. Device
@@ -666,8 +755,11 @@ transition instead.
 
 **Indexes.** Descending composite indexes on
 `(user_id, measured_at)`, `(device_id, measured_at)` and
-`(user_id, created_at)` support the history and alert feeds. Additional indexes
-on `(user_id, heart_rate)` and `(user_id, spo2)` support future filtering.
+`(user_id, created_at)` support the history and alert feeds. `ecg_batches` has
+its own `(user_id, measured_at DESC)` and `(device_id, measured_at DESC)`
+indexes, plus the unique `(device_id, message_id)` deduplication index.
+Additional indexes on `(user_id, heart_rate)` and `(user_id, spo2)` support
+future filtering.
 
 **Timestamps.** All timestamps use `timestamptz(3)` and are serialized as ISO
 8601 UTC strings.
@@ -684,11 +776,11 @@ on `(user_id, heart_rate)` and `(user_id, spo2)` support future filtering.
 | Email verification | 6-digit OTP, HMAC-SHA256 with pepper, 10 min TTL, 5 attempts, 60 s resend cooldown, constant-time compare |
 | Account enumeration | Generic resend response and identical invalid-credential message |
 | Pairing codes | HMAC-SHA256 with pepper, expiry, cleared after use |
-| Authorization | Every device/measurement/alert query scoped by `user_id` |
+| Authorization | Every device/measurement/ECG/alert query scoped by `user_id` |
 | Cross-account access | Returns `404` (does not reveal resource existence) |
 | MQTT | Username/password, ACL, per-device topic restriction, TLS listener (8883) with CA verification |
 | WebSocket | JWT verified during handshake; room joins authorize device ownership |
-| Input validation | DTO validation, telemetry range/timestamp checks, 64 KB body limit |
+| Input validation | DTO validation, telemetry/ECG range and timestamp checks, 64 KB body limit |
 | Rate limiting | Global 100 req/min/IP; stricter auth limits |
 | Headers | Helmet, CORS allowlist |
 | Logging | pino redaction of auth headers, cookies, passwords, refresh tokens |
@@ -722,6 +814,9 @@ Security notes and deliberate trade-offs:
 | MQTT broker unavailable | Client reconnects every 5 s with backoff; REST/WS stay up; readiness reports `degraded` |
 | Invalid MQTT payload | Logged and dropped; ingestion stays healthy |
 | Duplicate telemetry | Ignored via unique `(device_id, message_id)` |
+| Duplicate ECG batch | Ignored via unique `(device_id, message_id)`; offline replay is idempotent |
+| ECG write burst | One row-second per device; a dedicated queue on the firmware drops the oldest batch if publishing stalls |
+| ECG table growth | Retention sweep deletes batches older than `ECG_RETENTION_HOURS` |
 | Device disconnects | LWT marks it offline; sweeper is the fallback; one `DEVICE_CONNECTION` alert is created per online → offline transition |
 | Refresh token reuse | Entire token family revoked; client must log in again |
 | Mail provider unavailable | Verification email failure is logged; registration/resend still succeed and the client can retry |
@@ -803,9 +898,12 @@ manual (`docker compose exec backend npx prisma db seed`).
   `mosquitto`, `localhost` and `127.0.0.1`)
 - plaintext listener on `1883` retained for local debugging only
 - ACL:
-  - `medi-backend`: read all `telemetry`/`status`, write `command`
-  - devices: write only `medisense/device/%u/telemetry|status`, read
+  - `medi-backend`: read all `telemetry`/`ecg`/`status`, write `command`
+  - devices: write only `medisense/device/%u/telemetry|ecg|status`, read
     `.../%u/command`
+- TLS SANs default to `mosquitto`, `localhost` and `127.0.0.1`; set
+  `MQTT_TLS_SAN` (for example `IP:192.168.1.10`) so a physical ESP32 can verify
+  the broker through the host's LAN address
 - persistence enabled, autosave every 60 s
 - logs to stdout
 
@@ -833,6 +931,7 @@ manual (`docker compose exec backend npx prisma db seed`).
 | PRD requirement | Implementation |
 | --- | --- |
 | UI update ≤ 500 ms after client receives event | In-process event bus + Socket.IO push; typical latency is dominated by network |
+| ECG waveform continuity | 250 Hz sampling task on its own core, 1-second batches, chronological flattening, min–max downsampling for history |
 | WebSocket reconnection | Client-side responsibility; server accepts reconnects and re-subscribes |
 | JWT authentication and per-device authorization | Global JWT guard + `user_id` scoping + gateway ownership checks |
 | MQTT over TLS | TLS listener on 8883 with a generated development CA; the backend uses `mqtts://` and validates the CA. Plaintext 1883 is debug-only |
@@ -849,9 +948,11 @@ manual (`docker compose exec backend npx prisma db seed`).
 ## 11. Known limitations and next steps
 
 1. **Simulator**: the next milestone is a Node.js MQTT simulator that publishes
-   realistic telemetry and status for `ESP32-001`.
-2. **Firmware**: the ESP32 sketch must implement the payload and LWT contract in
-   [`api-specification.md`](./api-specification.md).
+   realistic telemetry, ECG and status for `ESP32-001`. The `simulator/`
+   directory is still empty.
+2. **Firmware**: implemented in [`../../firmware`](../../firmware), but hardware
+   validation (sensor accuracy, ECG signal quality, long-run stability) is still
+   required. The firmware sends raw ADC values, not a calibrated ECG in mV.
 3. **Push notifications**: alerts are delivered only while a WebSocket is
    connected. FCM/APNs is out of scope.
 4. **PDF export**: not implemented.
@@ -859,5 +960,8 @@ manual (`docker compose exec backend npx prisma db seed`).
    endpoints are exposed.
 6. **Horizontal scaling**: needs the Redis adapter, shared throttler storage and
    unique MQTT client identities.
-7. **Retention**: no automatic purge or archival of old measurements yet.
-8. **Observability**: no metrics or tracing yet; logs are structured JSON.
+7. **Retention**: measurements have no automatic purge yet; only ECG batches are
+   swept, because they are the largest high-frequency table.
+8. **ECG analysis**: no QRS detection, arrhythmia classification or calibration.
+   The backend stores and streams the waveform for display only.
+9. **Observability**: no metrics or tracing yet; logs are structured JSON.

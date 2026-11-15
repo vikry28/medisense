@@ -891,7 +891,86 @@ Errors:
 
 ---
 
-## 6. Alerts
+## 6. ECG waveform
+
+Raw AD8232 waveform batches are ingested over MQTT and exposed through two
+read-only endpoints. Values are **raw 12-bit ADC integers** (`0`–`4095`, unit
+`"adc"`), not millivolts. This is a monitoring waveform, not a diagnostic ECG.
+
+Batches are written by the device roughly once per second (250 samples at
+250 Hz) and are retained for `ECG_RETENTION_HOURS` (default 24 h). Both
+endpoints require a bearer token and are scoped to the current user. The
+optional `deviceId` must belong to that user.
+
+### 6.1 Latest ECG batch
+
+`GET /ecg/latest?deviceId={uuid}`
+
+Returns the most recent batch for the user (and device, when `deviceId` is
+given). Returns `{ "data": null }` when no batch exists.
+
+```json
+{
+  "data": {
+    "id": "a1c2b3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+    "deviceId": "b1e7e2a0-3f9c-4c2f-8e1d-7a6b5c4d3e2f",
+    "deviceCode": "ESP32-001",
+    "messageId": "ESP32-001-e-1a2b3c4d-42",
+    "sequence": 42,
+    "sampleRate": 250,
+    "unit": "adc",
+    "samples": [2048, 2051, 2067, 2040, 2019],
+    "leadOff": false,
+    "measuredAt": "2026-11-14T12:00:00.000Z",
+    "receivedAt": "2026-11-14T12:00:00.850Z"
+  }
+}
+```
+
+The example truncates `samples` for readability; a stored batch normally holds
+250 integers.
+
+### 6.2 ECG history
+
+`GET /ecg?deviceId={uuid}&from={iso}&to={iso}&limit={n}&maxPoints={n}`
+
+| Query | Required | Default | Rules |
+| --- | --- | --- | --- |
+| `deviceId` | no | all devices | UUID owned by the user |
+| `from` | yes | — | ISO 8601, must be `<= to` |
+| `to` | yes | — | ISO 8601 |
+| `limit` | no | `30` | Number of 1-second batches read backwards from `to`, `1`–`120` |
+| `maxPoints` | no | `2000` | Downsampling target, `2`–`5000` |
+
+Batches are read newest-first so a bounded `limit` returns the tail of the
+window, then restored to chronological order and flattened. Min–max
+downsampling keeps both the lowest and highest value in each bucket, preserving
+R-wave peaks while bounding the response size. `downsampled` reports whether the
+array was reduced.
+
+```json
+{
+  "data": {
+    "deviceId": "b1e7e2a0-3f9c-4c2f-8e1d-7a6b5c4d3e2f",
+    "deviceCode": "ESP32-001",
+    "sampleRate": 250,
+    "unit": "adc",
+    "from": "2026-11-14T11:59:30.000Z",
+    "to": "2026-11-14T11:59:59.000Z",
+    "batchCount": 30,
+    "leadOff": false,
+    "downsampled": true,
+    "samples": [2048, 2067, 2019, 2093]
+  }
+}
+```
+
+An empty window returns `deviceId` (when supplied), `deviceCode: null`,
+`sampleRate: null`, `batchCount: 0`, `leadOff: false`, `downsampled: false` and an
+empty `samples` array. Errors follow the standard envelope; `from` after `to`
+returns `400 VALIDATION_ERROR`.
+
+## 7. Alerts
 
 Alert object:
 
@@ -922,7 +1001,7 @@ Alert object:
 | `message` | English user-facing description |
 | `readAt` | ISO timestamp or `null` |
 
-### 6.1 List alerts
+### 7.1 List alerts
 
 ```http
 GET /api/v1/alerts?status=UNREAD&parameter=SPO2&from={iso}&to={iso}&cursor={cursor}&limit=50
@@ -997,7 +1076,7 @@ Errors:
 - `400 VALIDATION_ERROR` when `from > to`
 - `400 INVALID_CURSOR`
 
-### 6.2 Get alert configuration
+### 7.2 Get alert configuration
 
 ```http
 GET /api/v1/alerts/config
@@ -1040,7 +1119,7 @@ fall back to the documented defaults. A row with `minValue` or `maxValue`
 explicitly set to `null` keeps `null` (open-ended threshold). `updatedAt` is
 `null` for defaults that have never been saved.
 
-### 6.3 Update alert configuration
+### 7.3 Update alert configuration
 
 ```http
 PUT /api/v1/alerts/config
@@ -1083,7 +1162,7 @@ Rules:
 - Omitted fields are left unchanged on update.
 - Response is the full configuration array, same shape as 6.2.
 
-### 6.4 Mark one alert as read
+### 7.4 Mark one alert as read
 
 ```http
 PATCH /api/v1/alerts/{id}/read
@@ -1097,7 +1176,7 @@ Errors:
 
 - `404 ALERT_NOT_FOUND`
 
-### 6.5 Mark all alerts as read
+### 7.5 Mark all alerts as read
 
 ```http
 PATCH /api/v1/alerts/read-all
@@ -1114,9 +1193,9 @@ Response `200 OK`:
 
 ---
 
-## 7. Health
+## 8. Health
 
-### 7.1 Liveness
+### 8.1 Liveness
 
 ```http
 GET /health/live
@@ -1133,7 +1212,7 @@ Response `200 OK`:
 }
 ```
 
-### 7.2 Readiness
+### 8.2 Readiness
 
 ```http
 GET /health/ready
@@ -1181,23 +1260,24 @@ Response `503 Service Unavailable` when the database is unreachable:
 
 ---
 
-## 8. MQTT device protocol
+## 9. MQTT device protocol
 
-### 8.1 Topics
+### 9.1 Topics
 
 | Topic | Direction | QoS | Purpose |
 | --- | --- | --- | --- |
 | `medisense/device/{deviceCode}/telemetry` | device → backend | 1 | Measurement batch |
+| `medisense/device/{deviceCode}/ecg` | device → backend | 1 | Raw ECG waveform batch |
 | `medisense/device/{deviceCode}/status` | device → backend | 1 | Online/offline/LWT |
 | `medisense/device/{deviceCode}/command` | backend → device | 1 | Reserved for future commands |
 
 `{deviceCode}` must match `^[A-Za-z0-9_-]{3,64}$`.
 
-The backend subscribes to `medisense/device/+/telemetry` and
-`medisense/device/+/status` with QoS 1. The prefix is configurable via
-`MQTT_TOPIC_PREFIX` (default `medisense`).
+The backend subscribes to `medisense/device/+/telemetry`,
+`medisense/device/+/ecg` and `medisense/device/+/status` with QoS 1. The prefix
+is configurable via `MQTT_TOPIC_PREFIX` (default `medisense`).
 
-### 8.2 Telemetry payload
+### 9.2 Telemetry payload
 
 ```json
 {
@@ -1251,7 +1331,49 @@ Minimum valid example (heart rate only):
 }
 ```
 
-### 8.3 Status payload
+### 9.3 ECG payload
+
+Published to `medisense/device/{deviceCode}/ecg`. One message carries one
+sampling window, normally 250 samples at 250 Hz (1 second).
+
+```json
+{
+  "deviceCode": "ESP32-001",
+  "messageId": "ESP32-001-e-1a2b3c4d-42",
+  "sequence": 42,
+  "timestamp": "2026-11-14T12:00:00.000Z",
+  "sampleRate": 250,
+  "samples": [2048, 2051, 2067, 2040, 2019],
+  "leadOff": false,
+  "firmwareVersion": "0.1.0"
+}
+```
+
+| Field | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `deviceCode` | string | yes | 3–64 chars, must equal the topic segment |
+| `messageId` | string | yes | 8–64 chars, unique per device |
+| `sequence` | integer | no | ≥ 0, stored as `BigInt` |
+| `timestamp` | string | yes | ISO 8601, capture time of the first sample |
+| `sampleRate` | integer | yes | 50–1000 Hz |
+| `samples` | integer[] | yes | 1–5000 values, each 0–4095 (raw 12-bit ADC) |
+| `leadOff` | boolean | no | AD8232 leads-off flag, default `false` |
+| `firmwareVersion` | string | no | max 32 chars |
+
+Validation behaviour mirrors telemetry:
+
+- Unknown fields are rejected.
+- `deviceCode` must match the MQTT topic (`DEVICE_MISMATCH`).
+- The device must exist and have an active assignment.
+- Duplicate `(deviceId, messageId)` batches are ignored (idempotent retries).
+- Timestamps may be at most 24 h old; the batch end plus 5 min may not be in the
+  future, so a one-second window is accepted at the boundary.
+- A valid batch also refreshes device presence and emits `ecg:update`.
+- Invalid batches are logged and dropped; no error is published.
+
+The example truncates `samples`; the firmware normally sends 250 values.
+
+### 9.4 Status payload
 
 ```json
 {
@@ -1277,20 +1399,21 @@ also sweeps stale devices after `DEVICE_OFFLINE_THRESHOLD_SECONDS`. An
 `ONLINE → OFFLINE` transition creates one `DEVICE_CONNECTION` alert and emits
 `alert:new` to the owner.
 
-### 8.4 Broker credentials and ACL (development defaults)
+### 9.5 Broker credentials and ACL (development defaults)
 
 Generated by the `mosquitto-init` Compose service:
 
 | Username | Password | Permissions |
 | --- | --- | --- |
-| `medi-backend` | `backend-secret` | read all `telemetry`/`status`, write `command` |
-| `ESP32-001` | `device-secret-001` | publish only `device/ESP32-001/telemetry|status` |
-| `ESP32-002` | `device-secret-002` | publish only `device/ESP32-002/telemetry|status` |
+| `medi-backend` | `backend-secret` | read all `telemetry`/`ecg`/`status`, write `command` |
+| `ESP32-001` | `device-secret-001` | publish only `device/ESP32-001/telemetry|ecg|status` |
+| `ESP32-002` | `device-secret-002` | publish only `device/ESP32-002/telemetry|ecg|status` |
 
 The ACL uses `%u` substitution:
 
 ```text
 pattern write medisense/device/%u/telemetry
+pattern write medisense/device/%u/ecg
 pattern write medisense/device/%u/status
 pattern read  medisense/device/%u/command
 ```
@@ -1304,7 +1427,7 @@ device, create its row (the seed or a database insert), add a matching user to
 the password file generated by `mosquitto-init`, and flash the same username and
 password onto the firmware. The ACL keeps each device on its own topics.
 
-### 8.5 TLS (development)
+### 9.6 TLS (development)
 
 The Compose stack publishes two listeners:
 
@@ -1315,7 +1438,11 @@ The Compose stack publishes two listeners:
 
 A one-shot `mosquitto-cert-init` service generates a development CA and a
 server certificate with `subjectAltName=DNS:mosquitto,DNS:localhost,IP:127.0.0.1`
-into the `mosquitto-certs` volume. The backend connects with:
+into the `mosquitto-certs` volume. Set `MQTT_TLS_SAN` to add the host LAN address
+when a physical device connects, for example `MQTT_TLS_SAN=IP:192.168.1.10`. The
+CA is preserved when the server certificate is re-signed, and the script only
+re-signs when the SAN list changes (or `MQTT_TLS_FORCE_REGENERATE=true`). The
+backend connects with:
 
 ```text
 MQTT_URL=mqtts://mosquitto:8883
@@ -1332,7 +1459,7 @@ The development certificates are self-signed. Replace them with a real CA or a
 managed broker certificate in production, remove the plaintext `1883` listener,
 and never commit private keys.
 
-### 8.6 Example publisher (Node.js)
+### 9.7 Example publisher (Node.js)
 
 ```js
 import mqtt from "mqtt";
@@ -1384,9 +1511,9 @@ client.on("connect", () => {
 
 ---
 
-## 9. WebSocket protocol
+## 10. WebSocket protocol
 
-### 9.1 Connection
+### 10.1 Connection
 
 - Namespace: `/realtime`
 - Transport: WebSocket (or polling fallback)
@@ -1413,14 +1540,14 @@ socket.on("connect", () => {
 Invalid or missing tokens are disconnected immediately. The access token is
 verified only at handshake time; reconnect with a fresh token after refreshing.
 
-### 9.2 Rooms
+### 10.2 Rooms
 
 | Room | Joined when | Receives |
 | --- | --- | --- |
 | `user:{userId}` | automatically on connect | `device:status`, `alert:new` |
-| `device:{deviceId}` | after `device:subscribe` | `measurement:update` |
+| `device:{deviceId}` | after `device:subscribe` | `measurement:update`, `ecg:update` |
 
-### 9.3 Client → server events
+### 10.3 Client → server events
 
 #### `device:subscribe`
 
@@ -1453,7 +1580,7 @@ Leaves the device room. Acknowledgement:
 { "ok": true, "deviceId": "6a2f1c7e-2b4d-4f8a-9c1e-7d3b5a9f0e21" }
 ```
 
-### 9.4 Server → client events
+### 10.4 Server → client events
 
 #### `measurement:update`
 
@@ -1477,6 +1604,31 @@ Sent to `device:{deviceId}`. The payload is the measurement object plus
 }
 ```
 
+#### `ecg:update`
+
+Sent to `device:{deviceId}` for every stored batch. The payload is the ECG batch
+DTO plus `deviceCode`:
+
+```json
+{
+  "id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+  "deviceId": "6a2f1c7e-2b4d-4f8a-9c1e-7d3b5a9f0e21",
+  "deviceCode": "ESP32-001",
+  "messageId": "ESP32-001-e-1a2b3c4d-42",
+  "sequence": 42,
+  "sampleRate": 250,
+  "unit": "adc",
+  "samples": [2048, 2051, 2067, 2040, 2019],
+  "leadOff": false,
+  "measuredAt": "2026-11-14T12:00:00.000Z",
+  "receivedAt": "2026-11-14T12:00:00.850Z"
+}
+```
+
+The example truncates `samples`; a batch normally holds 250 values. The app can
+append them to the live graph and use `sampleRate` to place points on the time
+axis.
+
 #### `device:status`
 
 Sent to `user:{userId}`:
@@ -1495,7 +1647,7 @@ Sent to `user:{userId}`:
 Sent to `user:{userId}` with an alert object. Threshold alerts include numeric
 values; device connection alerts use `parameter: "DEVICE_CONNECTION"` with
 `measurementId`, `value`, `minValue`, `maxValue` and `direction` set to `null`
-(see section 6.1):
+(see section 7.1):
 
 ```json
 {
@@ -1525,20 +1677,21 @@ Sent to the socket when a client event fails authorization or validation:
 }
 ```
 
-### 9.5 Reconnection behaviour
+### 10.5 Reconnection behaviour
 
 The server keeps no per-client history. After a reconnect:
 
 1. authenticate with a fresh access token,
 2. re-subscribe to the desired devices,
 3. fetch `/measurements/latest` and `/measurements/series` to fill any gap,
-4. fetch `/alerts?status=UNREAD` for missed alerts.
+4. fetch `/ecg/latest` or `/ecg?from=&to=` to fill the ECG graph gap,
+5. fetch `/alerts?status=UNREAD` for missed alerts.
 
 ---
 
-## 10. End-to-end examples
+## 11. End-to-end examples
 
-### 10.1 cURL: register, verify, then fetch the latest measurement
+### 11.1 cURL: register, verify, then fetch the latest measurement
 
 ```bash
 BASE=http://localhost:3000/api/v1
@@ -1560,6 +1713,11 @@ ACCESS=$(curl -s -X POST "$BASE/auth/verify-email" \
 
 curl -s "$BASE/measurements/latest" \
   -H "Authorization: Bearer $ACCESS" | jq
+
+# Latest raw ECG batch (250 ADC samples) and a 30-second downsampled window.
+curl -s "$BASE/ecg/latest" -H "Authorization: Bearer $ACCESS" | jq
+curl -s "$BASE/ecg?from=2026-11-14T11:59:00Z&to=2026-11-14T11:59:30Z&maxPoints=500" \
+  -H "Authorization: Bearer $ACCESS" | jq
 ```
 
 The seeded demo account is already verified, so it can log in directly:
@@ -1571,7 +1729,7 @@ ACCESS=$(curl -s -X POST "$BASE/auth/login" \
   | jq -r '.data.tokens.accessToken')
 ```
 
-### 10.2 cURL: pair the seeded demo device
+### 11.2 cURL: pair the seeded demo device
 
 ```bash
 BASE=http://localhost:3000/api/v1
@@ -1587,7 +1745,7 @@ curl -s -X POST "$BASE/devices/pair" \
   -d '{"deviceCode":"ESP32-002","pairingCode":"123456","name":"My Sensor"}' | jq
 ```
 
-### 10.3 Seed data
+### 11.3 Seed data
 
 After `npx prisma db seed`:
 
@@ -1600,7 +1758,7 @@ After `npx prisma db seed`:
 | Device `ESP32-002` | Unpaired, pairing code `123456`, valid 30 days |
 | Alert thresholds | Heart rate 50–100, SpO2 95–100, temperature 36.1–37.5 |
 
-### 10.4 Typical Flutter flow
+### 11.4 Typical Flutter flow
 
 1. `POST /auth/register` → read the OTP from email (Mailpit in development).
 2. `POST /auth/verify-email` → store access + refresh tokens securely.
@@ -1616,7 +1774,7 @@ After `npx prisma db seed`:
 
 ---
 
-## 11. Contract change policy
+## 12. Contract change policy
 
 - Error `code` values are stable identifiers; clients may branch on them.
 - Additive fields may be introduced without a version bump.

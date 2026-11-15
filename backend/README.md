@@ -7,8 +7,9 @@ The backend:
 - serves the REST API used by the Flutter app,
 - consumes telemetry from ESP32 devices (or the MQTT simulator) over MQTT,
 - validates, deduplicates and persists measurements,
+- stores raw ECG waveform batches for the live graph,
 - evaluates per-user thresholds and creates alerts,
-- pushes measurements, device status and alerts to authenticated Socket.IO clients.
+- pushes measurements, ECG batches, device status and alerts to authenticated Socket.IO clients.
 
 > This is a portfolio / demonstration project. Measurements and alerts are not medical diagnoses and must not be used for clinical decisions.
 
@@ -148,6 +149,8 @@ See `.env.example`. Important values:
 | `MQTT_CERT_PATH` / `MQTT_KEY_PATH` | empty | Optional client certificate for mutual TLS |
 | `MQTT_TOPIC_PREFIX` | `medisense` | Topic namespace |
 | `DEVICE_OFFLINE_THRESHOLD_SECONDS` | `90` | Presence timeout for the sweeper |
+| `ECG_RETENTION_HOURS` | `24` | How long raw ECG batches are kept |
+| `ECG_RETENTION_SWEEP_INTERVAL_MS` | `3600000` | Retention sweep interval (minimum 1 minute) |
 | `CORS_ORIGINS` | `*` | Comma-separated allowlist |
 
 ## API
@@ -222,6 +225,24 @@ validating the device row and pairing code.
 
 `parameter` is one of `HEART_RATE`, `SPO2`, `TEMPERATURE`. `bucket` is one of `1m`, `5m`, `15m`, `1h`, `1d`.
 
+### ECG
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/ecg/latest?deviceId=` | Latest one-second ECG batch (raw ADC samples) |
+| GET | `/ecg?deviceId=&from=&to=&limit=&maxPoints=` | Flattened waveform for a time range |
+
+Raw ECG batches arrive over MQTT (see below) and are stored per device. `GET
+/ecg` reads up to `limit` batches (default `30`, max `120`) working backwards from
+`to`, flattens them into one sample array in chronological order, then applies
+min–max downsampling to `maxPoints` (default `2000`, max `5000`) so R-wave peaks
+survive. The response reports `batchCount`, `sampleRate`, `unit: "adc"` and
+`downsampled`. `/ecg/latest` returns `null` when no batches exist; the history
+endpoint returns an empty `samples` array with `batchCount: 0`.
+
+Both endpoints require a bearer token and accept an optional `deviceId` that must
+belong to the current user.
+
 ### Alerts
 
 | Method | Path | Description |
@@ -257,6 +278,7 @@ Topics:
 
 ```text
 medisense/device/{deviceCode}/telemetry   device -> backend
+medisense/device/{deviceCode}/ecg         device -> backend (raw waveform batches)
 medisense/device/{deviceCode}/status      device -> backend (online/offline/LWT)
 medisense/device/{deviceCode}/command     backend -> device (reserved)
 ```
@@ -287,6 +309,36 @@ Ingestion rules:
 - Sensor ranges: heart rate 20–250, SpO2 50–100, temperature 30–45.
 - Timestamps may be at most 24 hours old and 5 minutes in the future.
 - The device must be paired with an active user assignment.
+
+ECG payload (one batch per second, published to the `ecg` topic):
+
+```json
+{
+  "deviceCode": "ESP32-001",
+  "messageId": "ESP32-001-e-1a2b3c4d-42",
+  "sequence": 42,
+  "timestamp": "2026-11-14T12:00:00.000Z",
+  "sampleRate": 250,
+  "samples": [2048, 2051, 2067, 2040],
+  "leadOff": false,
+  "firmwareVersion": "0.1.0"
+}
+```
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `deviceCode` | yes | Must match the MQTT topic |
+| `messageId` | yes | 8–64 chars, unique per device; duplicates ignored |
+| `sequence` | no | Monotonic counter, stored as `BigInt` |
+| `timestamp` | yes | ISO 8601, capture time of the first sample |
+| `sampleRate` | yes | Integer 50–1000 Hz (firmware uses 250) |
+| `samples` | yes | 1–5000 raw 12-bit ADC values, each 0–4095 |
+| `leadOff` | no | AD8232 leads-off flag, defaults to `false` |
+| `firmwareVersion` | no | Max 32 chars |
+
+ECG ingestion rejects unknown fields, out-of-range samples and timestamps outside
+`-24 h … +5 min` (accounting for the batch duration). A valid batch also refreshes
+the device presence (`ONLINE`, `lastSeenAt`) and emits `ecg:update`.
 
 Status payload:
 
@@ -352,6 +404,7 @@ Server events:
 | Event | Room | Description |
 | --- | --- | --- |
 | `measurement:update` | `device:{deviceId}` | New measurement |
+| `ecg:update` | `device:{deviceId}` | New raw ECG batch |
 | `device:status` | `user:{userId}` | Online/offline change |
 | `alert:new` | `user:{userId}` | New threshold or device connection alert |
 | `exception` | socket | Error from a client event |
@@ -368,10 +421,16 @@ Clients automatically join `user:{userId}` on connect; measurements require an e
 - `devices`
 - `device_assignments` (partial unique index enforces one active assignment per device)
 - `measurements`
+- `ecg_batches`
 - `alert_configs`
 - `alerts`
 
 `measurements` and `alerts` store `user_id` in addition to `device_id` so history survives unpairing and authorization queries stay efficient. `alerts.measurement_id`, `value` and `direction` are nullable so the same table can also hold `DEVICE_CONNECTION` notifications.
+
+`ecg_batches` stores one row per published window: `samples` is a PostgreSQL
+`integer[]` of raw ADC values, `(device_id, message_id)` is unique, and the table
+is indexed on `(user_id, measured_at DESC)` and `(device_id, measured_at DESC)`.
+Rows older than `ECG_RETENTION_HOURS` are deleted by a periodic sweep.
 
 ## Project structure
 
@@ -386,6 +445,7 @@ src/
     ├── users/       # profile + password
     ├── devices/     # pairing, presence sweeper
     ├── measurements/# history, series, telemetry ingestion
+    ├── ecg/         # raw waveform ingestion, queries, retention
     ├── alerts/      # thresholds, evaluator, alert history
     ├── mqtt/        # broker consumer and routing
     ├── realtime/    # Socket.IO gateway
@@ -448,4 +508,6 @@ backup/retention policies, and review healthcare data compliance requirements.
 - PDF report export (PRD FR-023, low priority)
 - Push notifications (in-app WebSocket alerts only)
 - Caregiver and administrator workflows
+- ECG clinical analysis (arrhythmia detection, QRS feature extraction); the
+  backend stores and streams the raw AD8232 waveform only
 - MQTT simulator application (next milestone)

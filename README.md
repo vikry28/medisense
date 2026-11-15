@@ -1,9 +1,9 @@
 # MediSense — Real-Time Health Monitoring System
 
 MediSense is an IoT healthcare monitoring portfolio project: an ESP32-based
-sensor device streams heart rate, SpO2 and body temperature through MQTT, a
-NestJS backend validates and stores the data, and a Flutter app displays live
-readings, charts and threshold alerts over REST and WebSocket.
+sensor device streams heart rate, SpO2, body temperature and a raw ECG waveform
+through MQTT, a NestJS backend validates and stores the data, and a Flutter app
+displays live readings, charts and threshold alerts over REST and WebSocket.
 
 > **Demonstration project only.** Measurements and alerts are not medical
 > diagnoses and must not be used for clinical decisions.
@@ -16,14 +16,17 @@ MediSense/
 │   ├── prisma/              schema, migration, seed
 │   ├── src/                 application source
 │   └── test/                opt-in database e2e spec
+├── firmware/                ESP32 PlatformIO firmware (MAX30102, MAX30205, AD8232)
+│   ├── include/             pin/timing config and git-ignored secrets.h
+│   ├── src/                 sampling, telemetry, MQTT, offline queue
+│   └── data/                LittleFS assets (broker CA certificate)
 ├── infrastructure/          Docker Compose, Mosquitto config, project docs
 │   ├── docker-compose.yml
 │   ├── mosquitto/
 │   └── doc/
 │       ├── architecture.md
 │       └── api-specification.md
-├── simulator/               MQTT device simulator (next milestone)
-└── firmware/                ESP32 firmware (next milestone)
+└── simulator/               MQTT device simulator (next milestone)
 ```
 
 ## Documentation
@@ -33,6 +36,7 @@ MediSense/
 | [`infrastructure/doc/architecture.md`](infrastructure/doc/architecture.md) | System design, data flows, security, deployment |
 | [`infrastructure/doc/api-specification.md`](infrastructure/doc/api-specification.md) | REST, WebSocket and MQTT contracts |
 | [`backend/README.md`](backend/README.md) | Backend setup, API summary, operations |
+| [`firmware/README.md`](firmware/README.md) | ESP32 wiring, secrets, build/flash, MQTT contract |
 | Swagger UI | <http://localhost:3000/docs> once the stack is running |
 
 ## Quick start
@@ -75,14 +79,16 @@ demo user. `ESP32-002` is unpaired with pairing code `123456`.
 - User profile and password management
 - Device pairing, pairing-code regeneration, rename and unpair
 - MQTT telemetry ingestion with validation, idempotency and presence tracking
+- Raw AD8232 ECG waveform ingestion, REST history and `ecg:update` streaming
 - MQTT over TLS (listener 8883) with a generated development CA
 - Measurement history, latest value and bucketed chart series
 - Per-user alert thresholds, abnormal-value alerts and device disconnected alerts
 - Alert history and read state
-- Socket.IO real-time measurement, device-status and alert events
+- Socket.IO real-time measurement, ECG, device-status and alert events
+- ESP32 firmware (PlatformIO + Arduino) for MAX30102, MAX30205 and AD8232
 - PostgreSQL schema, migrations, seed and Docker Compose stack
 - Health probes, structured logging, rate limiting and Swagger
 - Unit tests plus PostgreSQL-backed API e2e tests, run in GitHub Actions
 
 Not implemented in this milestone: PDF export, push notifications,
-caregiver/admin workflows, MQTT simulator and ESP32 firmware.
+caregiver/admin workflows and the MQTT simulator application.
