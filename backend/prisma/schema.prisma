@@ -56,6 +56,7 @@ model User {
   assignments            DeviceAssignment[]
   alertConfigs           AlertConfig[]
   measurements           Measurement[]
+  ecgBatches             EcgBatch[]
   alerts                 Alert[]
 
   @@map("users")
@@ -110,6 +111,7 @@ model Device {
 
   assignments  DeviceAssignment[]
   measurements Measurement[]
+  ecgBatches   EcgBatch[]
   alerts       Alert[]
 
   @@index([status, lastSeenAt])
@@ -154,6 +156,32 @@ model Measurement {
   @@index([userId, heartRate])
   @@index([userId, spo2])
   @@map("measurements")
+}
+
+/// Raw ECG waveform batches from the AD8232 front end. Each row holds one
+/// short sampling window (typically 1 second at 250 Hz) as raw 12-bit ADC
+/// values. This table is intentionally separate from `measurements` because
+/// the write rate and payload size are much higher and the data is retained
+/// only for a short period.
+model EcgBatch {
+  id          String   @id @default(uuid()) @db.Uuid
+  deviceId    String   @map("device_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  messageId   String   @map("message_id") @db.VarChar(64)
+  sequence    BigInt?
+  sampleRate  Int      @map("sample_rate")
+  samples     Int[]
+  leadOff     Boolean  @default(false) @map("lead_off")
+  measuredAt  DateTime @map("measured_at") @db.Timestamptz(3)
+  receivedAt  DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([deviceId, messageId])
+  @@index([userId, measuredAt(sort: Desc)])
+  @@index([deviceId, measuredAt(sort: Desc)])
+  @@map("ecg_batches")
 }
 
 model AlertConfig {

@@ -10,6 +10,11 @@ import { connect, IClientOptions, MqttClient } from "mqtt";
 import { readFileSync } from "node:fs";
 import { DevicesService } from "../devices/devices.service";
 import {
+  EcgIngestionService,
+  EcgRejectedError,
+} from "../ecg/ecg-ingestion.service";
+import { EcgValidationError } from "../ecg/ecg.validator";
+import {
   MeasurementIngestionService,
   TelemetryRejectedError,
 } from "../measurements/measurement-ingestion.service";
@@ -30,12 +35,13 @@ export class MqttService implements OnModuleInit, OnApplicationShutdown {
   constructor(
     private readonly config: ConfigService,
     private readonly ingestionService: MeasurementIngestionService,
+    private readonly ecgIngestionService: EcgIngestionService,
     private readonly devicesService: DevicesService,
   ) {
     this.enabled = this.config.get<boolean>("MQTT_ENABLED", true);
     const prefix = this.config.get<string>("MQTT_TOPIC_PREFIX", "medisense");
     this.topicPattern = new RegExp(
-      `^${escapeRegExp(prefix)}/device/([^/]+)/(telemetry|status)$`,
+      `^${escapeRegExp(prefix)}/device/([^/]+)/(telemetry|ecg|status)$`,
     );
   }
 
@@ -67,6 +73,7 @@ export class MqttService implements OnModuleInit, OnApplicationShutdown {
       const prefix = this.config.get<string>("MQTT_TOPIC_PREFIX", "medisense");
       const topics = [
         `${prefix}/device/+/telemetry`,
+        `${prefix}/device/+/ecg`,
         `${prefix}/device/+/status`,
       ];
       this.client?.subscribe(topics, { qos: 1 }, (error) => {
@@ -152,6 +159,11 @@ export class MqttService implements OnModuleInit, OnApplicationShutdown {
       return;
     }
 
+    if (kind === "ecg") {
+      await this.handleEcg(deviceCode, raw);
+      return;
+    }
+
     await this.handleStatus(deviceCode, raw);
   }
 
@@ -176,6 +188,31 @@ export class MqttService implements OnModuleInit, OnApplicationShutdown {
       if (error instanceof TelemetryRejectedError) {
         this.logger.warn(
           `Rejected telemetry from ${deviceCode}: ${error.code} - ${error.message}`,
+        );
+        return;
+      }
+      throw error;
+    }
+  }
+
+  private async handleEcg(deviceCode: string, raw: Buffer): Promise<void> {
+    try {
+      const result = await this.ecgIngestionService.ingest(deviceCode, raw);
+      if (result.status === "stored") {
+        this.logger.debug(
+          `Stored ECG batch ${result.batch.id} for ${deviceCode}`,
+        );
+      }
+    } catch (error) {
+      if (error instanceof EcgValidationError) {
+        this.logger.warn(
+          `Rejected ECG from ${deviceCode}: ${error.code} - ${error.message}`,
+        );
+        return;
+      }
+      if (error instanceof EcgRejectedError) {
+        this.logger.warn(
+          `Rejected ECG from ${deviceCode}: ${error.code} - ${error.message}`,
         );
         return;
       }

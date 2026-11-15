@@ -32,6 +32,13 @@ interface AlertEvent {
   alert: Record<string, unknown>;
 }
 
+interface EcgEvent {
+  userId: string;
+  deviceId: string;
+  deviceCode: string;
+  batch: Record<string, unknown>;
+}
+
 @WebSocketGateway({
   namespace: "/realtime",
   cors: { origin: true, credentials: true },
@@ -123,6 +130,17 @@ export class RealtimeGateway implements OnGatewayConnection {
     this.server
       .to(deviceRoom(event.deviceId))
       .emit("measurement:update", payload);
+  }
+
+  @OnEvent(EVENTS.ECG_CREATED)
+  onEcgCreated(event: EcgEvent): void {
+    if (!this.server) {
+      return;
+    }
+    this.server.to(deviceRoom(event.deviceId)).emit("ecg:update", {
+      ...event.batch,
+      deviceCode: event.deviceCode,
+    });
   }
 
   @OnEvent(EVENTS.DEVICE_STATUS_CHANGED)

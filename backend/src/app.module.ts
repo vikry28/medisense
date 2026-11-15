@@ -12,6 +12,7 @@ import { envValidationSchema } from "./config/validation";
 import { AlertsModule } from "./modules/alerts/alerts.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { DevicesModule } from "./modules/devices/devices.module";
+import { EcgModule } from "./modules/ecg/ecg.module";
 import { HealthModule } from "./modules/health/health.module";
 import { MeasurementsModule } from "./modules/measurements/measurements.module";
 import { MqttModule } from "./modules/mqtt/mqtt.module";
@@ -83,6 +84,7 @@ import { PrismaModule } from "./prisma/prisma.module";
     AlertsModule,
     DevicesModule,
     MeasurementsModule,
+    EcgModule,
     RealtimeModule,
     MqttModule,
     HealthModule,

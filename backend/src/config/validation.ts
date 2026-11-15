@@ -54,6 +54,12 @@ export const envValidationSchema = Joi.object({
     .default(90),
   DEVICE_SWEEPER_INTERVAL_MS: Joi.number().integer().min(5000).default(30000),
 
+  ECG_RETENTION_HOURS: Joi.number().positive().default(24),
+  ECG_RETENTION_SWEEP_INTERVAL_MS: Joi.number()
+    .integer()
+    .min(60000)
+    .default(3600000),
+
   SEED_DEMO_EMAIL: Joi.string().default("demo@medisense.local"),
   SEED_DEMO_PASSWORD: Joi.string().default("Demo1234!"),
   SEED_DEVICE_PAIRING_CODE: Joi.string().default("123456"),

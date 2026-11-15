@@ -52,6 +52,11 @@ services:
     volumes:
       - mosquitto-certs:/mosquitto/certs
       - ./mosquitto/generate-certs.sh:/usr/local/bin/generate-certs.sh:ro
+    environment:
+      # Extra SANs for devices that reach the broker through the host LAN IP,
+      # for example MQTT_TLS_SAN=IP:192.168.1.10.
+      MQTT_TLS_SAN: ${MQTT_TLS_SAN:-}
+      MQTT_TLS_FORCE_REGENERATE: ${MQTT_TLS_FORCE_REGENERATE:-false}
     entrypoint: ["/bin/sh", "/usr/local/bin/generate-certs.sh"]
 
   mailpit:
@@ -129,6 +134,8 @@ services:
       MQTT_CA_PATH: /mosquitto/certs/ca.crt
       DEVICE_OFFLINE_THRESHOLD_SECONDS: ${DEVICE_OFFLINE_THRESHOLD_SECONDS:-90}
       DEVICE_SWEEPER_INTERVAL_MS: ${DEVICE_SWEEPER_INTERVAL_MS:-30000}
+      ECG_RETENTION_HOURS: ${ECG_RETENTION_HOURS:-24}
+      ECG_RETENTION_SWEEP_INTERVAL_MS: ${ECG_RETENTION_SWEEP_INTERVAL_MS:-3600000}
     volumes:
       - mosquitto-certs:/mosquitto/certs:ro
     ports:
