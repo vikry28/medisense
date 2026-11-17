@@ -26,6 +26,9 @@ MediSense/
 │   └── doc/
 │       ├── architecture.md
 │       └── api-specification.md
+├── mobile/medisense_app/    Flutter app (Android + iOS)
+│   ├── lib/                 app, core and feature modules
+│   └── test/                unit and widget tests
 └── simulator/               MQTT device simulator (next milestone)
 ```
 
@@ -37,6 +40,7 @@ MediSense/
 | [`infrastructure/doc/api-specification.md`](infrastructure/doc/api-specification.md) | REST, WebSocket and MQTT contracts |
 | [`backend/README.md`](backend/README.md) | Backend setup, API summary, operations |
 | [`firmware/README.md`](firmware/README.md) | ESP32 wiring, secrets, build/flash, MQTT contract |
+| [`mobile/medisense_app/README.md`](mobile/medisense_app/README.md) | Flutter setup, configuration, features, FCM notes |
 | Swagger UI | <http://localhost:3000/docs> once the stack is running |
 
 ## Quick start
@@ -85,10 +89,13 @@ demo user. `ESP32-002` is unpaired with pairing code `123456`.
 - Per-user alert thresholds, abnormal-value alerts and device disconnected alerts
 - Alert history and read state
 - Socket.IO real-time measurement, ECG, device-status and alert events
+- Flutter app with auth, device pairing, live monitor, ECG, history, alerts and
+  profile (BLoC/Cubit, Android + iOS)
+- Client-side FCM handling for foreground notifications and notification taps
 - ESP32 firmware (PlatformIO + Arduino) for MAX30102, MAX30205 and AD8232
 - PostgreSQL schema, migrations, seed and Docker Compose stack
 - Health probes, structured logging, rate limiting and Swagger
 - Unit tests plus PostgreSQL-backed API e2e tests, run in GitHub Actions
 
-Not implemented in this milestone: PDF export, push notifications,
+Not implemented in this milestone: server-side push delivery, PDF export,
 caregiver/admin workflows and the MQTT simulator application.

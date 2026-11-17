@@ -25,7 +25,9 @@ MQTT contracts live in [`api-specification.md`](./api-specification.md).
 | Database-backed API e2e tests | Implemented, opt-in locally via `TEST_DATABASE_URL`; run in GitHub Actions |
 | CI (format, build, unit, e2e) | Implemented in `.github/workflows/ci.yml` |
 | ESP32 firmware (PlatformIO + Arduino) | Implemented in `firmware/` |
-| PDF export, push notifications, caregiver/admin | Out of scope |
+| Flutter app (auth, devices, live monitor, ECG, history, alerts, profile) | Implemented in `mobile/medisense_app/` |
+| FCM client handling (foreground display + notification taps) | Implemented; backend sender pending |
+| Server-side push delivery, PDF export, caregiver/admin | Out of scope |
 | MQTT simulator application | Next milestone |
 
 The backend is a single NestJS 11 application. It exposes three entry points:
@@ -170,18 +172,26 @@ ECG batches use a native `integer[]` column, so no extension is required.
 
 ### 3.5 Flutter client
 
-The Flutter app (separate milestone) uses the REST API for auth, configuration
-and history, and keeps a Socket.IO connection for live data. Recommended client
-behaviour:
+The Flutter app in [`../../mobile/medisense_app`](../../mobile/medisense_app)
+uses the REST API for auth, configuration and history, and keeps a Socket.IO
+connection for live data. It follows a feature-first clean architecture with
+BLoC/Cubit state management.
 
-- refresh the access token before expiry and reconnect the socket with the new
-  token,
-- re-join the device room after a reconnect,
-- use REST snapshots (`/measurements/latest`, `/measurements/series`,
-  `/ecg/latest`) to bootstrap the UI, then apply WebSocket deltas,
-- append `ecg:update` samples to a rolling waveform buffer and resync with
-  `GET /ecg?from=&to=` after a reconnect,
-- reconnect with exponential backoff and show a connection indicator.
+- Access tokens are refreshed before expiry through a single-flight
+  `SessionManager`; the Dio interceptor retries one 401 with the new token and
+  the socket reconnects with the refreshed token.
+- REST snapshots (`/measurements/latest`, `/measurements/series`,
+  `/ecg/latest`) bootstrap the dashboard and history screens before WebSocket
+  deltas are applied.
+- `ecg:update` batches are appended to a rolling six-second sample buffer
+  (`EcgBuffer`) that deduplicates message ids and flags continuity gaps. A
+  resync with `GET /ecg?from=&to=` runs after a reconnect.
+- Dashboard and device snapshots are cached in Hive for offline display and
+  cleared on sign-out; the theme preference lives in a separate settings box.
+- Reconnect uses exponential backoff and surfaces a connection indicator plus
+  an offline snapshot notice.
+- Firebase Messaging is initialised in the client for foreground notifications
+  and notification-tap routing. The backend does not send FCM messages yet.
 
 ---
 
@@ -953,8 +963,9 @@ manual (`docker compose exec backend npx prisma db seed`).
 2. **Firmware**: implemented in [`../../firmware`](../../firmware), but hardware
    validation (sensor accuracy, ECG signal quality, long-run stability) is still
    required. The firmware sends raw ADC values, not a calibrated ECG in mV.
-3. **Push notifications**: alerts are delivered only while a WebSocket is
-   connected. FCM/APNs is out of scope.
+3. **Push notifications**: the Flutter client displays FCM messages in the
+   foreground and routes notification taps, but the backend does not send FCM
+   messages yet. Alerts otherwise arrive only while a WebSocket is connected.
 4. **PDF export**: not implemented.
 5. **Caregiver/admin roles**: `UserRole.ADMIN` exists in the schema but no admin
    endpoints are exposed.
