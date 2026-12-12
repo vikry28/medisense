@@ -25,10 +25,11 @@ MQTT contracts live in [`api-specification.md`](./api-specification.md).
 | Database-backed API e2e tests | Implemented, opt-in locally via `TEST_DATABASE_URL`; run in GitHub Actions |
 | CI (format, build, unit, e2e) | Implemented in `.github/workflows/ci.yml` |
 | ESP32 firmware (PlatformIO + Arduino) | Implemented in `firmware/` |
-| Flutter app (auth, devices, live monitor, ECG, history, alerts, profile) | Implemented in `mobile/medisense_app/` |
-| FCM client handling (foreground display + notification taps) | Implemented; backend sender pending |
-| Server-side push delivery, PDF export, caregiver/admin | Out of scope |
-| MQTT simulator application | Next milestone |
+| Flutter app (onboarding, auth, devices, live monitor, ECG, history, alerts, profile) | Implemented in `mobile/medisense_app/` |
+| FCM client handling (foreground display + notification taps) | Implemented |
+| Server-side push delivery on new alerts | Implemented; requires Firebase service-account credentials |
+| MQTT telemetry/ECG simulator for local development | Implemented in `backend/prisma/mqtt-simulator.ts` |
+| PDF export, caregiver/admin workflows | Out of scope |
 
 The backend is a single NestJS 11 application. It exposes three entry points:
 
