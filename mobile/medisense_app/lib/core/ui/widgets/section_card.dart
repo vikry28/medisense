@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app_typography.dart';
+
 /// Bordered surface used to group related content.
 class SectionCard extends StatelessWidget {
   const SectionCard({
@@ -21,7 +23,6 @@ class SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final Widget content = Padding(
       padding: padding,
       child: Column(
@@ -36,15 +37,10 @@ class SectionCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(title!, style: theme.textTheme.titleMedium),
+                      Text(title!, style: context.typography.sectionTitle),
                       if (subtitle != null) ...<Widget>[
                         const SizedBox(height: 4),
-                        Text(
-                          subtitle!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
+                        Text(subtitle!, style: context.typography.cardSubtitle),
                       ],
                     ],
                   ),

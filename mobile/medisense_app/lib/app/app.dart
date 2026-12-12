@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/ui/widgets/onboarding_gate.dart';
 import '../core/push/push_service.dart';
 import '../core/realtime/realtime_service.dart';
 import '../core/ui/app_theme.dart';
@@ -32,7 +33,10 @@ class _MediSenseAppState extends State<MediSenseApp> {
   void initState() {
     super.initState();
     final AuthBloc auth = getIt<AuthBloc>();
-    _router = buildAppRouter(authBloc: auth);
+    _router = buildAppRouter(
+      authBloc: auth,
+      onboardingGate: getIt<OnboardingGate>(),
+    );
     _authSubscription = auth.stream.listen(_onAuthChanged);
     auth.add(const AuthStarted());
 
@@ -49,12 +53,22 @@ class _MediSenseAppState extends State<MediSenseApp> {
   }
 
   void _onAuthChanged(AuthState state) {
+    final bool signedIn =
+        state.status == AuthStatus.authenticated &&
+        _lastStatus != AuthStatus.authenticated;
     final bool signedOut =
         state.status == AuthStatus.unauthenticated &&
         _lastStatus != AuthStatus.unauthenticated;
     _lastStatus = state.status;
+
+    if (signedIn) {
+      // Register the FCM token now that an authenticated session exists.
+      unawaited(getIt<PushService>().onSignedIn());
+    }
+
     if (!signedOut) return;
 
+    unawaited(getIt<PushService>().onSignedOut());
     // Drop per-user live state so the next sign-in starts clean.
     getIt<RealtimeService>().disconnect();
     getIt<DevicesCubit>().reset();

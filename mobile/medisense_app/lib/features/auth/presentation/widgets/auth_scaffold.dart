@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/ui/app_theme.dart';
+import '../../../../core/ui/app_typography.dart';
 import '../../../../core/ui/widgets/app_feedback.dart';
 import '../../../../core/ui/widgets/app_logo.dart';
 
@@ -22,8 +23,6 @@ class AuthScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -39,15 +38,10 @@ class AuthScaffold extends StatelessWidget {
                     child: AppLogo(),
                   ),
                   const SizedBox(height: 32),
-                  Text(title, style: theme.textTheme.headlineSmall),
+                  Text(title, style: context.typography.heroCardTitle),
                   if (subtitle != null) ...<Widget>[
                     const SizedBox(height: 8),
-                    Text(
-                      subtitle!,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                    Text(subtitle!, style: context.typography.greetingSubtitle),
                   ],
                   const SizedBox(height: 24),
                   child,

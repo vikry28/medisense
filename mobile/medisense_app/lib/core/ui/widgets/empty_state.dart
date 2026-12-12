@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Placeholder for an empty collection or an unavailable feature.
+import '../app_typography.dart';
+
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -45,16 +46,14 @@ class EmptyState extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium,
+            style: context.typography.sectionTitle,
           ),
           if (message != null) ...<Widget>[
             const SizedBox(height: 6),
             Text(
               message!,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: context.typography.greetingSubtitle,
             ),
           ],
           if (action != null) ...<Widget>[const SizedBox(height: 18), action!],

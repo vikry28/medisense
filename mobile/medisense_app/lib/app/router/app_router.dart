@@ -3,51 +3,71 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ui/widgets/onboarding_gate.dart';
 import '../../core/ui/app_theme.dart';
 import '../../core/ui/widgets/empty_state.dart';
 import '../../features/alerts/presentation/pages/alert_config_page.dart';
 import '../../features/alerts/presentation/pages/alerts_page.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
+import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/auth/presentation/pages/verify_email_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
+import '../../features/dashboard/presentation/pages/search_page.dart';
 import '../../features/devices/presentation/pages/device_detail_page.dart';
 import '../../features/devices/presentation/pages/devices_page.dart';
 import '../../features/devices/presentation/pages/pair_device_page.dart';
 import '../../features/history/presentation/pages/history_page.dart';
+import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/profile/presentation/pages/change_password_page.dart';
+import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
+import '../../features/telemetry/presentation/pages/live_telemetry_page.dart';
 import '../shell/app_shell.dart';
 
 const Duration _splashMinimum = Duration(milliseconds: 1500);
 
-GoRouter buildAppRouter({required AuthBloc authBloc}) {
+GoRouter buildAppRouter({
+  required AuthBloc authBloc,
+  required OnboardingGate onboardingGate,
+}) {
   final _SplashGate gate = _SplashGate(_splashMinimum);
 
   return GoRouter(
+    // initialLocation:
+    //     '/dashboard', // TEMPORARY: Diarahkan langsung ke /dashboard
     initialLocation: '/splash',
-    refreshListenable: _AuthRefresh(authBloc.stream, gate),
+    refreshListenable: _AuthRefresh(authBloc.stream, gate, onboardingGate),
     redirect: (BuildContext context, GoRouterState state) {
+      // final AuthState auth = authBloc.state;
       final AuthState auth = authBloc.state;
       final String location = state.matchedLocation;
       final bool onSplash = location == '/splash';
+      final bool onOnboarding = location == '/onboarding';
       final bool onAuthRoute =
           location == '/login' ||
           location == '/register' ||
-          location == '/verify-email';
+          location == '/verify-email' ||
+          location == '/forgot-password';
 
+      // // TEMPORARY: Di-comment agar bisa langsung ke dashboard tanpa terhalang auth/splash/login
+      // /*
       if (!gate.isReady || auth.status == AuthStatus.restoring) {
         return onSplash ? null : '/splash';
       }
 
       if (auth.status == AuthStatus.unauthenticated) {
+        if (!onboardingGate.isCompleted) {
+          return onOnboarding ? null : '/onboarding';
+        }
         return onAuthRoute ? null : '/login';
       }
+      // */
 
-      return onSplash || onAuthRoute ? '/dashboard' : null;
+      return onSplash || onOnboarding || onAuthRoute ? '/dashboard' : null;
     },
     routes: <RouteBase>[
       GoRoute(
@@ -55,6 +75,12 @@ GoRouter buildAppRouter({required AuthBloc authBloc}) {
         name: 'splash',
         builder: (BuildContext context, GoRouterState state) =>
             const SplashPage(),
+      ),
+      GoRoute(
+        path: '/onboarding',
+        name: 'onboarding',
+        builder: (BuildContext context, GoRouterState state) =>
+            OnboardingPage(gate: onboardingGate),
       ),
       GoRoute(
         path: '/login',
@@ -74,6 +100,12 @@ GoRouter buildAppRouter({required AuthBloc authBloc}) {
         builder: (BuildContext context, GoRouterState state) =>
             VerifyEmailPage(email: state.uri.queryParameters['email'] ?? ''),
       ),
+      GoRoute(
+        path: '/forgot-password',
+        name: 'forgot-password',
+        builder: (BuildContext context, GoRouterState state) =>
+            const ForgotPasswordPage(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (
           BuildContext context,
@@ -88,6 +120,40 @@ GoRouter buildAppRouter({required AuthBloc authBloc}) {
                 name: 'dashboard',
                 builder: (BuildContext context, GoRouterState state) =>
                     const DashboardPage(),
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'telemetry',
+                    name: 'live-telemetry',
+                    builder: (BuildContext context, GoRouterState state) =>
+                        const LiveTelemetryPage(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/devices',
+                name: 'devices',
+                builder: (BuildContext context, GoRouterState state) =>
+                    const DevicesPage(),
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'pair',
+                    name: 'device-pair',
+                    builder: (BuildContext context, GoRouterState state) =>
+                        const PairDevicePage(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    name: 'device-detail',
+                    builder: (BuildContext context, GoRouterState state) =>
+                        DeviceDetailPage(
+                          deviceId: state.pathParameters['id'] ?? '',
+                        ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -101,16 +167,7 @@ GoRouter buildAppRouter({required AuthBloc authBloc}) {
               ),
             ],
           ),
-          StatefulShellBranch(
-            routes: <RouteBase>[
-              GoRoute(
-                path: '/alerts',
-                name: 'alerts',
-                builder: (BuildContext context, GoRouterState state) =>
-                    const AlertsPage(),
-              ),
-            ],
-          ),
+
           StatefulShellBranch(
             routes: <RouteBase>[
               GoRoute(
@@ -123,31 +180,30 @@ GoRouter buildAppRouter({required AuthBloc authBloc}) {
           ),
         ],
       ),
+
       GoRoute(
-        path: '/devices',
-        name: 'devices',
+        path: '/search',
+        name: 'search',
         builder: (BuildContext context, GoRouterState state) =>
-            const DevicesPage(),
-        routes: <RouteBase>[
-          GoRoute(
-            path: 'pair',
-            name: 'device-pair',
-            builder: (BuildContext context, GoRouterState state) =>
-                const PairDevicePage(),
-          ),
-          GoRoute(
-            path: ':id',
-            name: 'device-detail',
-            builder: (BuildContext context, GoRouterState state) =>
-                DeviceDetailPage(deviceId: state.pathParameters['id'] ?? ''),
-          ),
-        ],
+            const SearchPage(),
+      ),
+      GoRoute(
+        path: '/alerts',
+        name: 'alerts',
+        builder: (BuildContext context, GoRouterState state) =>
+            const AlertsPage(),
       ),
       GoRoute(
         path: '/alerts/config',
         name: 'alert-config',
         builder: (BuildContext context, GoRouterState state) =>
             const AlertConfigPage(),
+      ),
+      GoRoute(
+        path: '/profile/edit',
+        name: 'edit-profile',
+        builder: (BuildContext context, GoRouterState state) =>
+            const EditProfilePage(),
       ),
       GoRoute(
         path: '/profile/password',
@@ -162,18 +218,21 @@ GoRouter buildAppRouter({required AuthBloc authBloc}) {
 }
 
 class _AuthRefresh extends ChangeNotifier {
-  _AuthRefresh(Stream<AuthState> stream, this._gate) {
+  _AuthRefresh(Stream<AuthState> stream, this._gate, this._onboardingGate) {
     _subscription = stream.listen((AuthState _) => notifyListeners());
     _gate.addListener(notifyListeners);
+    _onboardingGate.addListener(notifyListeners);
   }
 
   final _SplashGate _gate;
+  final OnboardingGate _onboardingGate;
   late final StreamSubscription<AuthState> _subscription;
 
   @override
   void dispose() {
     _subscription.cancel();
     _gate.removeListener(notifyListeners);
+    _onboardingGate.removeListener(notifyListeners);
     super.dispose();
   }
 }

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/models/device.dart';
 import '../../../../core/ui/app_theme.dart';
+import '../../../../core/ui/widgets/app_header.dart';
 import '../../../../core/ui/widgets/app_snackbar.dart';
 import '../../../../core/ui/widgets/confirm_dialog.dart';
 import '../../../../core/ui/widgets/empty_state.dart';
@@ -24,21 +25,34 @@ class DeviceDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Device details')),
+      appBar: AppHeader(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        leading: AppHeaderIconAction(
+          icon: Icons.arrow_back_ios_new_rounded,
+          tooltip: 'Kembali',
+          size: 40,
+          iconSize: 18,
+          onTap: () {
+            if (context.canPop()) context.pop();
+          },
+        ),
+        title: 'Detail perangkat',
+        subtitle: 'Status, firmware & koneksi',
+      ),
       body: BlocBuilder<DevicesCubit, DevicesState>(
         builder: (BuildContext context, DevicesState state) {
           final Device? device = _find(state.devices, deviceId);
           if (device == null) {
             return EmptyState(
               icon: Icons.sensors_off_outlined,
-              title: 'Device not found',
-              message: 'It may have been unpaired from another session. Refresh your devices to check again.',
+              title: 'Perangkat tidak ditemukan',
+              message: 'Perangkat mungkin telah dilepas dari sesi lain. Segarkan daftar perangkat untuk memeriksa kembali.',
               action: FilledButton(
                 onPressed: () async {
                   await context.read<DevicesCubit>().refresh();
                   if (context.mounted && context.canPop()) context.pop();
                 },
-                child: const Text('Refresh devices'),
+                child: const Text('Segarkan perangkat'),
               ),
             );
           }
@@ -68,7 +82,7 @@ class DeviceDetailPage extends StatelessWidget {
                             context.read<DevicesCubit>().select(device.id);
                             showAppSnackBar(
                               context,
-                              '${device.name} is now the active device.',
+                              '${device.name} sekarang menjadi perangkat aktif.',
                             );
                           },
                     icon: const Icon(Icons.check_circle_outline),
@@ -76,11 +90,11 @@ class DeviceDetailPage extends StatelessWidget {
                   ),
                 const SizedBox(height: 16),
                 SectionCard(
-                  title: 'Device details',
+                  title: 'Detail perangkat',
                   child: Column(
                     children: <Widget>[
                       InfoRow(
-                        label: 'Device code',
+                        label: 'Kode perangkat',
                         value: device.deviceCode,
                         icon: Icons.qr_code_2,
                       ),
@@ -91,18 +105,18 @@ class DeviceDetailPage extends StatelessWidget {
                       ),
                       InfoRow(
                         label: 'Firmware',
-                        value: device.firmwareVersion ?? 'Not reported',
+                        value: device.firmwareVersion ?? 'Belum dilaporkan',
                         icon: Icons.system_update_alt,
                       ),
                       InfoRow(
-                        label: 'Last seen',
+                        label: 'Terakhir terlihat',
                         value: device.lastSeenAt == null
-                            ? 'Never'
+                            ? 'Belum pernah'
                             : formatDateTime(device.lastSeenAt!),
                         icon: Icons.schedule,
                       ),
                       InfoRow(
-                        label: 'Registered',
+                        label: 'Terdaftar',
                         value: formatDateTime(device.createdAt),
                         icon: Icons.event_available_outlined,
                       ),
@@ -111,7 +125,7 @@ class DeviceDetailPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 SectionCard(
-                  title: 'Management',
+                  title: 'Manajemen',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
@@ -120,7 +134,7 @@ class DeviceDetailPage extends StatelessWidget {
                             ? null
                             : () => _rename(context, device),
                         icon: const Icon(Icons.drive_file_rename_outline),
-                        label: const Text('Rename device'),
+                        label: const Text('Ganti nama perangkat'),
                       ),
                       const SizedBox(height: 10),
                       OutlinedButton.icon(
@@ -128,7 +142,7 @@ class DeviceDetailPage extends StatelessWidget {
                             ? null
                             : () => _generatePairingCode(context, device),
                         icon: const Icon(Icons.key_outlined),
-                        label: const Text('Generate pairing code'),
+                        label: const Text('Buat kode pemasangan'),
                       ),
                       const SizedBox(height: 10),
                       OutlinedButton.icon(
@@ -139,7 +153,7 @@ class DeviceDetailPage extends StatelessWidget {
                           foregroundColor: Theme.of(context).colorScheme.error,
                         ),
                         icon: const Icon(Icons.link_off),
-                        label: const Text('Unpair device'),
+                        label: const Text('Lepas perangkat'),
                       ),
                     ],
                   ),
@@ -169,7 +183,7 @@ class DeviceDetailPage extends StatelessWidget {
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('Rename device'),
+          title: const Text('Ganti nama perangkat'),
           content: Form(
             key: formKey,
             child: TextFormField(
@@ -180,10 +194,10 @@ class DeviceDetailPage extends StatelessWidget {
               validator: (String? value) {
                 final String text = (value ?? '').trim();
                 if (text.length < 2) {
-                  return 'Enter a name with at least 2 characters.';
+                  return 'Masukkan nama minimal 2 karakter.';
                 }
                 if (text.length > 100) {
-                  return 'Name must be 100 characters or fewer.';
+                  return 'Nama maksimal 100 karakter.';
                 }
                 return null;
               },
@@ -193,7 +207,7 @@ class DeviceDetailPage extends StatelessWidget {
                 }
               },
               decoration: const InputDecoration(
-                labelText: 'Device name',
+                labelText: 'Nama perangkat',
                 prefixIcon: Icon(Icons.label_outline),
               ),
             ),
@@ -201,7 +215,7 @@ class DeviceDetailPage extends StatelessWidget {
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
+              child: const Text('Batal'),
             ),
             FilledButton(
               onPressed: () {
@@ -209,7 +223,7 @@ class DeviceDetailPage extends StatelessWidget {
                   Navigator.of(dialogContext).pop(controller.text.trim());
                 }
               },
-              child: const Text('Save'),
+              child: const Text('Simpan'),
             ),
           ],
         );
@@ -222,7 +236,7 @@ class DeviceDetailPage extends StatelessWidget {
     if (!context.mounted) return;
     showAppSnackBar(
       context,
-      ok ? 'Device renamed.' : 'Could not rename this device.',
+      ok ? 'Nama perangkat diperbarui.' : 'Tidak dapat mengganti nama perangkat ini.',
       isError: !ok,
     );
   }
@@ -236,13 +250,13 @@ class DeviceDetailPage extends StatelessWidget {
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('Pairing code'),
+          title: const Text('Kode pemasangan'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                'Enter this code on the device to link it again. It expires at '
+                'Masukkan kode ini pada perangkat untuk menautkannya kembali. Kode kedaluwarsa pukul '
                 '${formatClock(code.expiresAt)}.',
                 style: Theme.of(dialogContext).textTheme.bodySmall,
               ),
@@ -263,11 +277,11 @@ class DeviceDetailPage extends StatelessWidget {
                 }
               },
               icon: const Icon(Icons.copy_all_outlined),
-              label: const Text('Copy'),
+              label: const Text('Salin'),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Done'),
+              child: const Text('Selesai'),
             ),
           ],
         );
@@ -278,10 +292,10 @@ class DeviceDetailPage extends StatelessWidget {
   Future<void> _unpair(BuildContext context, Device device) async {
     final bool confirmed = await showConfirmDialog(
       context,
-      title: 'Unpair device?',
+      title: 'Lepas perangkat?',
       message:
-          '${device.name} will stop streaming to your account. You can pair it again with its device and pairing codes.',
-      confirmLabel: 'Unpair',
+          '${device.name} akan berhenti mengirim data ke akun Anda. Anda dapat memasangkannya kembali dengan kode perangkat dan kode pemasangan.',
+      confirmLabel: 'Lepas',
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
@@ -289,10 +303,10 @@ class DeviceDetailPage extends StatelessWidget {
     final bool ok = await context.read<DevicesCubit>().unpair(device.id);
     if (!context.mounted) return;
     if (!ok) {
-      showAppSnackBar(context, 'Could not unpair this device.', isError: true);
+      showAppSnackBar(context, 'Tidak dapat melepas perangkat ini.', isError: true);
       return;
     }
-    showAppSnackBar(context, '${device.name} was unpaired.');
+    showAppSnackBar(context, '${device.name} telah dilepas.');
     if (context.canPop()) context.pop();
   }
 }
@@ -376,7 +390,7 @@ class _ActiveDeviceNotice extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'This is the device shown on the live dashboard.',
+              'Ini adalah perangkat yang ditampilkan di dasbor langsung.',
               style: theme.textTheme.bodySmall,
             ),
           ),

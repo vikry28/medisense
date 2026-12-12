@@ -1,11 +1,13 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/di/service_locator.dart';
+import '../../../../core/ui/widgets/app_header.dart';
 import '../../../../core/ui/widgets/app_snackbar.dart';
 import '../../../../core/ui/widgets/error_banner.dart';
 import '../../../../core/ui/widgets/inline_notice.dart';
-import '../../../../core/ui/widgets/password_field.dart';
+import '../../../../core/ui/widgets/app_text_field.dart';
 import '../../../../core/ui/widgets/primary_button.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
@@ -64,17 +66,30 @@ class _ChangePasswordViewState extends State<_ChangePasswordView> {
       listener: (BuildContext context, ChangePasswordState state) {
         showAppSnackBar(
           context,
-          'Password updated. Sign in again with your new password.',
+          'Kata sandi diperbarui. Masuk kembali dengan kata sandi baru Anda.',
         );
         context.read<AuthBloc>().add(
           const AuthLogoutRequested(
-            message: 'Password updated. Sign in with your new password.',
+            message: 'Kata sandi diperbarui. Masuk dengan kata sandi baru Anda.',
           ),
         );
       },
       builder: (BuildContext context, ChangePasswordState state) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Change password')),
+          appBar: AppHeader(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            leading: AppHeaderIconAction(
+              icon: Icons.arrow_back_ios_new_rounded,
+              tooltip: 'Kembali',
+              size: 40,
+              iconSize: 18,
+              onTap: () {
+                if (context.canPop()) context.pop();
+              },
+            ),
+            title: 'Ubah kata sandi',
+            subtitle: 'Keamanan & kredensial akun',
+          ),
           body: SafeArea(
             child: Form(
               key: _formKey,
@@ -82,7 +97,7 @@ class _ChangePasswordViewState extends State<_ChangePasswordView> {
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
                 children: <Widget>[
                   const InlineNotice(
-                    message: 'Changing your password signs out every session, including this device.',
+                    message: 'Mengubah kata sandi akan mengeluarkan semua sesi, termasuk perangkat ini.',
                     tone: NoticeTone.info,
                     icon: Icons.lock_reset,
                   ),
@@ -93,13 +108,13 @@ class _ChangePasswordViewState extends State<_ChangePasswordView> {
                   ],
                   PasswordField(
                     controller: _current,
-                    label: 'Current password',
+                    label: 'Kata sandi saat ini',
                     enabled: !state.submitting,
                     textInputAction: TextInputAction.next,
                     autofillHints: const <String>[AutofillHints.password],
                     validator: (String? value) {
                       if ((value ?? '').isEmpty) {
-                        return 'Enter your current password.';
+                        return 'Masukkan kata sandi saat ini.';
                       }
                       return null;
                     },
@@ -107,18 +122,18 @@ class _ChangePasswordViewState extends State<_ChangePasswordView> {
                   const SizedBox(height: 14),
                   PasswordField(
                     controller: _next,
-                    label: 'New password',
+                    label: 'Kata sandi baru',
                     enabled: !state.submitting,
                     textInputAction: TextInputAction.next,
                     autofillHints: const <String>[AutofillHints.newPassword],
                     helperText:
-                        'At least 8 characters with one letter and one digit.',
+                        'Minimal 8 karakter dengan satu huruf dan satu angka.',
                     validator: validatePassword,
                   ),
                   const SizedBox(height: 14),
                   PasswordField(
                     controller: _confirm,
-                    label: 'Confirm new password',
+                    label: 'Konfirmasi kata sandi baru',
                     enabled: !state.submitting,
                     textInputAction: TextInputAction.done,
                     validator: (String? value) =>
@@ -127,7 +142,7 @@ class _ChangePasswordViewState extends State<_ChangePasswordView> {
                   ),
                   const SizedBox(height: 22),
                   PrimaryButton(
-                    label: 'Update password',
+                    label: 'Perbarui kata sandi',
                     icon: Icons.lock_outline,
                     loading: state.submitting,
                     onPressed: _submit,

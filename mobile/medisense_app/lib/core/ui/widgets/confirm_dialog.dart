@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Confirmation dialog used before destructive actions such as unpairing.
 Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,

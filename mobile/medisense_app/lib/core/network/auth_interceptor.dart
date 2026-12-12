@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 
-import '../error/app_exception.dart';
+import '../logging/app_exception.dart';
 import '../logging/app_logger.dart';
 import 'session_manager.dart';
 

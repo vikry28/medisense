@@ -1,4 +1,5 @@
 final RegExp _emailPattern = RegExp(r'^[\w.+-]+@[\w-]+\.[\w.-]+$');
+final RegExp _authIdentifierPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 final RegExp _deviceCodePattern = RegExp(r'^[A-Za-z0-9_-]{3,64}$');
 final RegExp _otpPattern = RegExp(r'^\d{6}$');
 
@@ -65,5 +66,38 @@ String? validatePairingCode(String? value, {required bool required}) {
 
 String? validateRequired(String? value, {String message = 'Required.'}) {
   if ((value ?? '').trim().isEmpty) return message;
+  return null;
+}
+
+/// Indonesian auth-screen validation copy, kept here with the other validators
+/// so the auth feature does not need its own utils folder.
+String? validateAuthIdentifier(String? value) {
+  final String identifier = value?.trim() ?? '';
+  if (!_authIdentifierPattern.hasMatch(identifier) &&
+      !identifier.startsWith('ID-')) {
+    return 'Email atau ID medis tidak valid';
+  }
+  return null;
+}
+
+String? validateAuthPassword(String? value) {
+  if ((value ?? '').length < 8) return 'Kata sandi minimal 8 karakter';
+  return null;
+}
+
+String? validateAuthName(String? value) {
+  if ((value ?? '').trim().isEmpty) return 'Nama lengkap wajib diisi';
+  return null;
+}
+
+String? validateAuthEmail(String? value) {
+  if (!_authIdentifierPattern.hasMatch((value ?? '').trim())) {
+    return 'Alamat email tidak valid';
+  }
+  return null;
+}
+
+String? validateAuthPasswordConfirmation(String? value, String password) {
+  if (value != password) return 'Konfirmasi kata sandi tidak cocok';
   return null;
 }

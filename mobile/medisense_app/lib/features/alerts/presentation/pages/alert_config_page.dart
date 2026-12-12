@@ -1,10 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/di/service_locator.dart';
 import '../../../../core/models/alert.dart';
 import '../../../../core/ui/app_theme.dart';
 import '../../../../core/ui/parameter_style.dart';
+import '../../../../core/ui/widgets/app_header.dart';
 import '../../../../core/ui/widgets/app_snackbar.dart';
 import '../../../../core/ui/widgets/error_banner.dart';
 import '../../../../core/ui/widgets/info_row.dart';
@@ -58,21 +60,33 @@ class _AlertConfigViewState extends State<_AlertConfigView> {
         final ThemeData theme = Theme.of(context);
 
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Alert thresholds'),
+          appBar: AppHeader(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            leading: AppHeaderIconAction(
+              icon: Icons.arrow_back_ios_new_rounded,
+              tooltip: 'Kembali',
+              size: 40,
+              iconSize: 18,
+              onTap: () {
+                if (context.canPop()) context.pop();
+              },
+            ),
+            title: 'Ambang peringatan',
+            subtitle: 'Batas nilai vital & notifikasi',
             actions: <Widget>[
-              IconButton(
-                tooltip: 'Reload',
-                onPressed: state.saving
-                    ? null
+              AppHeaderIconAction(
+                icon: Icons.refresh,
+                tooltip: 'Muat ulang',
+                size: 40,
+                iconSize: 18,
+                onTap: state.saving
+                    ? () {}
                     : () => context.read<AlertConfigCubit>().load(),
-                icon: const Icon(Icons.refresh),
               ),
-              const SizedBox(width: 4),
             ],
           ),
           body: state.isLoading && !state.isReady
-              ? const LoadingView(message: 'Loading thresholds…')
+              ? const LoadingView(message: 'Memuat ambang…')
               : RefreshIndicator(
                   onRefresh: () => context.read<AlertConfigCubit>().load(),
                   child: ListView(
@@ -80,7 +94,7 @@ class _AlertConfigViewState extends State<_AlertConfigView> {
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                     children: <Widget>[
                       const InlineNotice(
-                        message: 'Each vital is checked against its range after every reading. Disable a parameter to stop its alerts without deleting the bounds.',
+                        message: 'Setiap tanda vital diperiksa terhadap rentangnya setelah tiap pembacaan. Nonaktifkan parameter untuk menghentikan peringatannya tanpa menghapus batas.',
                         tone: NoticeTone.info,
                         icon: Icons.notifications_active_outlined,
                       ),
@@ -99,12 +113,12 @@ class _AlertConfigViewState extends State<_AlertConfigView> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: <Widget>[
                               Text(
-                                'Thresholds are unavailable',
+                                'Ambang tidak tersedia',
                                 style: theme.textTheme.titleMedium,
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                'Reconnect and try again to edit your alert ranges.',
+                                'Hubungkan kembali dan coba lagi untuk mengubah rentang peringatan Anda.',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
@@ -114,7 +128,7 @@ class _AlertConfigViewState extends State<_AlertConfigView> {
                                 onPressed: () =>
                                     context.read<AlertConfigCubit>().load(),
                                 icon: const Icon(Icons.refresh),
-                                label: const Text('Try again'),
+                                label: const Text('Coba lagi'),
                               ),
                             ],
                           ),
@@ -138,7 +152,7 @@ class _AlertConfigViewState extends State<_AlertConfigView> {
                         ),
                         const SizedBox(height: 20),
                         PrimaryButton(
-                          label: 'Save thresholds',
+                          label: 'Simpan ambang',
                           icon: Icons.save_outlined,
                           loading: state.saving,
                           onPressed: () =>
@@ -150,7 +164,7 @@ class _AlertConfigViewState extends State<_AlertConfigView> {
                               ? null
                               : () => context.read<AlertConfigCubit>().reset(),
                           icon: const Icon(Icons.restart_alt),
-                          label: const Text('Reset changes'),
+                          label: const Text('Atur ulang perubahan'),
                         ),
                         if (state.configs.isNotEmpty) ...<Widget>[
                           const SizedBox(height: 14),
@@ -205,7 +219,7 @@ _RangeSpec _specFor(AlertParameter parameter) {
         defaultHigh: 120,
         decimals: 0,
         unit: 'bpm',
-        hint: 'Typical resting range is 60–100 bpm.',
+        hint: 'Rentang istirahat normal sekitar 60–100 bpm.',
       );
     case AlertParameter.spo2:
       return const _RangeSpec(
@@ -216,7 +230,7 @@ _RangeSpec _specFor(AlertParameter parameter) {
         defaultHigh: 100,
         decimals: 0,
         unit: '%',
-        hint: 'Alerting below 90 % is common for adults.',
+        hint: 'Peringatan di bawah 90 % umum untuk orang dewasa.',
       );
     case AlertParameter.temperature:
       return const _RangeSpec(
@@ -227,7 +241,7 @@ _RangeSpec _specFor(AlertParameter parameter) {
         defaultHigh: 38,
         decimals: 1,
         unit: '°C',
-        hint: 'A normal body temperature is about 36.5–37.5 °C.',
+        hint: 'Suhu tubuh normal sekitar 36,5–37,5 °C.',
       );
     case AlertParameter.deviceConnection:
       return const _RangeSpec(
@@ -259,7 +273,7 @@ class _ThresholdCard extends StatelessWidget {
       return SectionCard(
         title: parameter.label,
         child: Text(
-          'This parameter is not configured on the server yet.',
+          'Parameter ini belum dikonfigurasi di server.',
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -298,7 +312,7 @@ class _ThresholdCard extends StatelessWidget {
             ),
             title: Text(parameter.label, style: theme.textTheme.titleSmall),
             subtitle: Text(
-              current.enabled ? 'Alerts are active' : 'Alerts are paused',
+              current.enabled ? 'Peringatan aktif' : 'Peringatan dijeda',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -405,18 +419,18 @@ class _ConnectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SectionCard(
-      title: 'Device connection',
-      subtitle: 'Managed automatically by the monitoring service',
+      title: 'Koneksi perangkat',
+      subtitle: 'Dikelola otomatis oleh layanan pemantauan',
       child: Column(
         children: <Widget>[
           InfoRow(
-            label: 'Offline alerts',
-            value: (info?.enabled ?? true) ? 'Enabled' : 'Disabled',
+            label: 'Peringatan offline',
+            value: (info?.enabled ?? true) ? 'Aktif' : 'Nonaktif',
             icon: Icons.sensors_off_outlined,
           ),
           const SizedBox(height: 4),
           Text(
-            'A device connection alert is raised when the sensor stops reporting for longer than the monitoring window.',
+            'Peringatan koneksi perangkat dimunculkan saat sensor berhenti melapor lebih lama dari jendela pemantauan.',
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -445,7 +459,7 @@ class _UpdatedAt extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     return Center(
       child: Text(
-        'Last updated ${formatDateTime(latest)}',
+        'Terakhir diperbarui ${formatDateTime(latest)}',
         style: theme.textTheme.labelSmall?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),

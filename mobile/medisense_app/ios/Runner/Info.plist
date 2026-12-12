@@ -71,6 +71,8 @@
 		<string>remote-notification</string>
 	</array>
 	<key>NSAppTransportSecurity</key>
+	<key>io.flutter.embedded_views_preview</key>
+  	<true/>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_typography.dart';
+
 class AppColors {
   const AppColors._();
 
@@ -18,6 +20,42 @@ class AppColors {
   static Color adaptive(Brightness brightness, Color color) {
     if (brightness == Brightness.light) return color;
     return Color.lerp(color, Colors.white, 0.38) ?? color;
+  }
+
+  static Color scaffoldBackground(Brightness brightness) {
+    return brightness == Brightness.dark
+        ? const Color(0xFF0B131B)
+        : const Color(0xFFF4F6F9);
+  }
+
+  static Color cardBackground(Brightness brightness) {
+    return brightness == Brightness.dark
+        ? const Color(0xFF131F2B)
+        : Colors.white;
+  }
+
+  static Color cardBorder(Brightness brightness) {
+    return brightness == Brightness.dark
+        ? Colors.white.withValues(alpha: 0.08)
+        : const Color(0xCCF1F5F9);
+  }
+
+  static Color subtleSurface(Brightness brightness) {
+    return brightness == Brightness.dark
+        ? const Color(0xFF1E2D3D)
+        : const Color(0xFFF1F5F9);
+  }
+
+  static Color primaryText(Brightness brightness) {
+    return brightness == Brightness.dark
+        ? const Color(0xFFF9FAFB)
+        : const Color(0xFF0F172A);
+  }
+
+  static Color secondaryText(Brightness brightness) {
+    return brightness == Brightness.dark
+        ? const Color(0xFF94A3B8)
+        : const Color(0xFF64748B);
   }
 }
 
@@ -50,36 +88,22 @@ class AppTheme {
       brightness: brightness,
     );
     final ThemeData base = ThemeData(colorScheme: scheme);
-    final TextTheme text = base.textTheme.copyWith(
-      headlineSmall: base.textTheme.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.4,
-      ),
-      titleLarge: base.textTheme.titleLarge?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.2,
-      ),
-      titleMedium: base.textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-      ),
-      titleSmall: base.textTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.w600,
-      ),
-      labelLarge: base.textTheme.labelLarge?.copyWith(
-        fontWeight: FontWeight.w600,
-      ),
-    );
+    final TextTheme text = AppTypography.textTheme(scheme, brightness);
 
     final RoundedRectangleBorder cardShape = RoundedRectangleBorder(
       borderRadius: AppRadii.cardBorder,
-      side: BorderSide(color: scheme.outlineVariant),
+      side: BorderSide(color: AppColors.cardBorder(brightness)),
     );
 
     return base.copyWith(
+      scaffoldBackgroundColor: AppColors.scaffoldBackground(brightness),
+      extensions: <ThemeExtension<dynamic>>[
+        AppTypography.fromBrightness(brightness),
+      ],
       textTheme: text,
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: InkRipple.splashFactory,
       appBarTheme: AppBarThemeData(
-        backgroundColor: scheme.surface,
+        backgroundColor: AppColors.scaffoldBackground(brightness),
         surfaceTintColor: Colors.transparent,
         foregroundColor: scheme.onSurface,
         elevation: 0,
@@ -88,7 +112,7 @@ class AppTheme {
         titleTextStyle: text.titleLarge,
       ),
       cardTheme: CardThemeData(
-        color: scheme.surface,
+        color: AppColors.cardBackground(brightness),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,

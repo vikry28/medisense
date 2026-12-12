@@ -40,6 +40,14 @@ abstract class AuthRepository {
 
   Future<void> logoutAll();
 
+  Future<void> requestPasswordReset({required String email});
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  });
+
   Future<User?> cachedUser();
 
   Stream<void> get onSessionExpired;

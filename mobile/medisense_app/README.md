@@ -58,8 +58,10 @@ console or FlutterFire CLI.
   locally.
 
 Firebase bootstrap is best effort: a missing platform configuration logs a
-warning and the rest of the app keeps working. The backend does not send FCM
-messages yet, so alerts still arrive over the live socket.
+warning and the rest of the app keeps working. Once a token is issued the app
+registers it with the backend (`POST /notifications/device-tokens`) after sign
+in and removes it on sign out, so the server can send FCM alerts when
+`FCM_ENABLED=true`. Alerts still arrive over the live socket in the foreground.
 
 ## Logging and permissions
 
@@ -111,6 +113,7 @@ lib/
 │   └── utils/               formatters, validators, JSON helpers
 └── features/
     ├── auth/                auth bloc, login/register/verify pages
+    ├── onboarding/          first-run photo carousel
     ├── dashboard/           live monitor
     ├── devices/             device list, pairing, detail
     ├── history/             trends and stored ECG
@@ -146,7 +149,8 @@ flutter build appbundle --release
 
 ## Known limitations
 
-- Push delivery is client-side only; the backend still needs an FCM sender.
+- The backend FCM sender requires `FCM_ENABLED=true` plus Firebase service
+  account credentials; without them alerts are WebSocket-only.
 - iOS push cannot be validated without an Apple developer setup.
 - The ECG trace shows raw ADC values, not a clinically calibrated signal.
 - PDF export and caregiver/admin workflows are out of scope for this milestone.

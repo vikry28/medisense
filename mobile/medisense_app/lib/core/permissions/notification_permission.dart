@@ -10,10 +10,6 @@ enum NotificationPermissionState {
   unavailable,
 }
 
-/// Checks and requests the notification permission used by FCM alerts.
-///
-/// Every call is best effort so platforms without a runtime notification
-/// permission (older Android versions) keep working.
 class NotificationPermissionService {
   const NotificationPermissionService();
 
@@ -39,7 +35,6 @@ class NotificationPermissionService {
     }
   }
 
-  /// Opens the system settings page; returns `false` when it cannot be opened.
   Future<bool> openSettings() async {
     try {
       return await openAppSettings();

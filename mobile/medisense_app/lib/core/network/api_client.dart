@@ -1,21 +1,28 @@
 import 'package:dio/dio.dart';
 
-import '../error/app_exception.dart';
-import '../error/error_mapper.dart';
+import '../logging/app_exception.dart';
+import '../logging/error_mapper.dart';
 import '../utils/json_utils.dart';
 
 class ApiMeta {
-  const ApiMeta({required this.limit, required this.hasMore, this.nextCursor});
+  const ApiMeta({
+    required this.limit,
+    required this.hasMore,
+    this.nextCursor,
+    this.total,
+  });
 
   final int limit;
   final bool hasMore;
   final String? nextCursor;
+  final int? total;
 
   factory ApiMeta.fromJson(Map<String, dynamic> json) {
     return ApiMeta(
       limit: asInt(json['limit']) ?? 0,
       hasMore: asBool(json['hasMore']),
       nextCursor: asString(json['nextCursor']),
+      total: asInt(json['total']),
     );
   }
 }

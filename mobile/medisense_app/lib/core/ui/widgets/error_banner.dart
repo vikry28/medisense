@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Inline, dismissible error message with an optional retry action.
 class ErrorBanner extends StatelessWidget {
   const ErrorBanner({
     super.key,

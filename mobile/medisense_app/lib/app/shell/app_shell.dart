@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/realtime/realtime_service.dart';
+import '../../core/ui/widgets/floating_bottom_bar.dart';
 import '../../features/alerts/presentation/cubit/alerts_cubit.dart';
 import '../../features/devices/presentation/cubit/devices_cubit.dart';
 import '../di/service_locator.dart';
@@ -66,74 +67,55 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             previous.unreadCapped != current.unreadCapped;
       },
       builder: (BuildContext context, AlertsState alerts) {
-        final String badge = alerts.unreadCapped
-            ? '50+'
-            : '${alerts.unreadCount}';
-
         return Scaffold(
-          body: widget.navigationShell,
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: widget.navigationShell.currentIndex,
-            onDestinationSelected: (int index) {
-              widget.navigationShell.goBranch(
-                index,
-                initialLocation: index == widget.navigationShell.currentIndex,
-              );
-            },
-            destinations: <Widget>[
-              const NavigationDestination(
-                icon: Icon(Icons.monitor_heart_outlined),
-                selectedIcon: Icon(Icons.monitor_heart),
-                label: 'Live',
+          extendBody: true,
+          body: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              padding: MediaQuery.of(context).padding
+                  .copyWith(bottom: MediaQuery.of(context).padding.bottom + 76),
+            ),
+            child: widget.navigationShell,
+          ),
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: FloatingBottomBar(
+                selectedIndex: widget.navigationShell.currentIndex,
+                onTap: (int index) {
+                  widget.navigationShell.goBranch(
+                    index,
+                    initialLocation:
+                        index == widget.navigationShell.currentIndex,
+                  );
+                },
+                items: <FloatingBottomBarItem>[
+                  const FloatingBottomBarItem(
+                    icon: Icons.home_outlined,
+                    selectedIcon: Icons.home_rounded,
+                    tooltip: 'Home',
+                  ),
+                  FloatingBottomBarItem(
+                    icon: Icons.monitor_heart_outlined,
+                    selectedIcon: Icons.monitor_heart,
+                    tooltip: 'Devices',
+                  ),
+                  const FloatingBottomBarItem(
+                    icon: Icons.calendar_month_outlined,
+                    selectedIcon: Icons.calendar_month,
+                    tooltip: 'History',
+                  ),
+                  const FloatingBottomBarItem(
+                    icon: Icons.person_outline_rounded,
+                    selectedIcon: Icons.person_rounded,
+                    tooltip: 'Profile',
+                  ),
+                ],
               ),
-              const NavigationDestination(
-                icon: Icon(Icons.timeline_outlined),
-                selectedIcon: Icon(Icons.timeline),
-                label: 'History',
-              ),
-              NavigationDestination(
-                icon: _AlertIcon(
-                  count: badge,
-                  visible: alerts.unreadCount > 0,
-                  icon: Icons.notifications_outlined,
-                ),
-                selectedIcon: _AlertIcon(
-                  count: badge,
-                  visible: alerts.unreadCount > 0,
-                  icon: Icons.notifications,
-                ),
-                label: 'Alerts',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person),
-                label: 'Profile',
-              ),
-            ],
+            ),
           ),
         );
       },
-    );
-  }
-}
-
-class _AlertIcon extends StatelessWidget {
-  const _AlertIcon({
-    required this.count,
-    required this.visible,
-    required this.icon,
-  });
-
-  final String count;
-  final bool visible;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Badge(
-      isLabelVisible: visible,
-      label: Text(count),
-      child: Icon(icon),
     );
   }
 }

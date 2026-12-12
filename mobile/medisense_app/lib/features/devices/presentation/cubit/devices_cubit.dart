@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/error/app_exception.dart';
+import '../../../../core/logging/app_exception.dart';
 import '../../../../core/models/device.dart';
 import '../../../../core/realtime/realtime_service.dart';
 import '../../../../core/storage/cache_store.dart';

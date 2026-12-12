@@ -52,6 +52,7 @@ dependencies:
   connectivity_plus: ^7.3.2
   logger: ^2.8.0
   permission_handler: ^13.0.2
+  model_viewer_plus: ^1.10.0
 
 dev_dependencies:
   flutter_test:
@@ -79,6 +80,7 @@ flutter:
 
   assets:
     - assets/image/
+    - assets/models/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

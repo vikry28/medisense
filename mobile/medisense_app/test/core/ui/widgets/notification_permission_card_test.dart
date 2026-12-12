@@ -36,8 +36,8 @@ void main() {
 
     await pumpCard(tester);
 
-    expect(find.text('Notifications allowed'), findsOneWidget);
-    expect(find.text('Allow'), findsNothing);
+    expect(find.text('Notifikasi diizinkan'), findsOneWidget);
+    expect(find.text('Izinkan'), findsNothing);
   });
 
   testWidgets('requests the permission from the denied state', (
@@ -49,12 +49,12 @@ void main() {
         .thenAnswer((_) async => NotificationPermissionState.granted);
 
     await pumpCard(tester);
-    expect(find.text('Notifications are off'), findsOneWidget);
+    expect(find.text('Notifikasi nonaktif'), findsOneWidget);
 
-    await tester.tap(find.text('Allow'));
+    await tester.tap(find.text('Izinkan'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Notifications allowed'), findsOneWidget);
+    expect(find.text('Notifikasi diizinkan'), findsOneWidget);
     verify(() => permissions.request()).called(1);
   });
 
@@ -66,9 +66,9 @@ void main() {
     when(() => permissions.openSettings()).thenAnswer((_) async => true);
 
     await pumpCard(tester);
-    expect(find.text('Notifications blocked'), findsOneWidget);
+    expect(find.text('Notifikasi diblokir'), findsOneWidget);
 
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('Pengaturan'));
     await tester.pumpAndSettle();
 
     verify(() => permissions.openSettings()).called(1);

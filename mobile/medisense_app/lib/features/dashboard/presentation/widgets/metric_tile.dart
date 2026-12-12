@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/models/measurement.dart';
 import '../../../../core/ui/app_theme.dart';
+import '../../../../core/ui/app_typography.dart';
 import '../../../../core/ui/parameter_style.dart';
 
 /// One vital sign tile used in the dashboard grid.
@@ -54,9 +55,8 @@ class MetricTile extends StatelessWidget {
                   parameter.shortLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
+                  style: context.typography.badge.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -70,20 +70,9 @@ class MetricTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: <Widget>[
-                Text(
-                  _value,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
+                Text(_value, style: context.typography.metricValue),
                 const SizedBox(width: 3),
-                Text(
-                  parameter.unit,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
+                Text(parameter.unit, style: context.typography.metricUnit),
               ],
             ),
           ),

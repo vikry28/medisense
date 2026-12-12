@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
 import '../config/app_config.dart';
-import '../error/app_exception.dart';
+import '../logging/app_exception.dart';
 import '../logging/app_logger.dart';
 import '../models/alert.dart';
 import '../models/device.dart';

@@ -9,8 +9,10 @@ import '../../core/network/logging_interceptor.dart';
 import '../../core/network/session_events.dart';
 import '../../core/network/session_manager.dart';
 import '../../core/network/token_store.dart';
+import '../../core/ui/widgets/onboarding_gate.dart';
 import '../../core/permissions/notification_permission.dart';
 import '../../core/push/push_service.dart';
+import '../../core/push/push_token_registrar.dart';
 import '../../core/realtime/realtime_service.dart';
 import '../../core/storage/cache_store.dart';
 import '../../core/ui/theme_cubit.dart';
@@ -23,6 +25,7 @@ import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_event.dart';
 import '../../features/auth/presentation/cubit/login_cubit.dart';
+import '../../features/auth/presentation/cubit/forgot_password_cubit.dart';
 import '../../features/auth/presentation/cubit/register_cubit.dart';
 import '../../features/auth/presentation/cubit/verify_email_cubit.dart';
 import '../../features/dashboard/presentation/cubit/dashboard_cubit.dart';
@@ -35,15 +38,15 @@ import '../../features/history/presentation/cubit/ecg_history_cubit.dart';
 import '../../features/history/presentation/cubit/history_cubit.dart';
 import '../../features/measurements/data/measurements_repository_impl.dart';
 import '../../features/measurements/domain/measurements_repository.dart';
+import '../../features/notifications/data/notifications_repository_impl.dart';
 import '../../features/profile/data/profile_repository_impl.dart';
 import '../../features/profile/domain/profile_repository.dart';
 import '../../features/profile/presentation/cubit/change_password_cubit.dart';
 import '../../features/profile/presentation/cubit/profile_cubit.dart';
+import '../../features/telemetry/presentation/cubit/live_telemetry_cubit.dart';
 
-/// Global service locator used by the composition root.
 final GetIt getIt = GetIt.instance;
 
-/// Opens local storage and builds the object graph. Call once before `runApp`.
 Future<void> configureDependencies() async {
   if (getIt.isRegistered<AuthBloc>()) return;
 
@@ -61,6 +64,10 @@ Future<void> configureDependencies() async {
   final ThemeCubit themeCubit = ThemeCubit(cache: settingsStore);
   await themeCubit.load();
   getIt.registerSingleton<ThemeCubit>(themeCubit);
+
+  final OnboardingGate onboardingGate = OnboardingGate(settingsStore);
+  await onboardingGate.load();
+  getIt.registerSingleton<OnboardingGate>(onboardingGate);
 
   final Dio refreshDio = _buildDio();
   final SessionEvents sessionEvents = SessionEvents();
@@ -100,6 +107,9 @@ Future<void> configureDependencies() async {
     realtime: realtime,
   );
   final ProfileRepository profileRepository = ProfileRepositoryImpl(apiClient);
+  final PushTokenRegistrar pushTokenRegistrar = NotificationsRepositoryImpl(
+    apiClient,
+  );
 
   getIt.registerSingleton<DevicesRepository>(devicesRepository);
   getIt.registerSingleton<MeasurementsRepository>(measurementsRepository);
@@ -121,6 +131,9 @@ Future<void> configureDependencies() async {
   getIt.registerFactory<VerifyEmailCubit>(
     () => VerifyEmailCubit(authRepository),
   );
+  getIt.registerFactory<ForgotPasswordCubit>(
+    () => ForgotPasswordCubit(authRepository),
+  );
   getIt.registerFactory<DashboardCubit>(
     () => DashboardCubit(
       measurements: measurementsRepository,
@@ -133,6 +146,13 @@ Future<void> configureDependencies() async {
     () => HistoryCubit(measurementsRepository),
   );
   getIt.registerFactory<EcgHistoryCubit>(() => EcgHistoryCubit(ecgRepository));
+  getIt.registerFactory<LiveTelemetryCubit>(
+    () => LiveTelemetryCubit(
+      measurements: measurementsRepository,
+      ecg: ecgRepository,
+      realtime: realtime,
+    ),
+  );
   getIt.registerFactory<AlertConfigCubit>(
     () => AlertConfigCubit(alertsRepository),
   );
@@ -151,7 +171,10 @@ Future<void> configureDependencies() async {
     () => const NotificationPermissionService(),
   );
   getIt.registerLazySingleton<PushService>(
-    () => PushService(permissions: getIt<NotificationPermissionService>()),
+    () => PushService(
+      permissions: getIt<NotificationPermissionService>(),
+      tokenRegistrar: pushTokenRegistrar,
+    ),
   );
 }
 

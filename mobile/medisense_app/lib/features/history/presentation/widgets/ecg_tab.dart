@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/models/ecg.dart';
 import '../../../../core/ui/app_theme.dart';
+import '../../../../core/ui/app_typography.dart';
 import '../../../../core/ui/widgets/empty_state.dart';
 import '../../../../core/ui/widgets/error_banner.dart';
 import '../../../../core/ui/widgets/info_row.dart';
@@ -22,7 +23,6 @@ class EcgTab extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<EcgHistoryCubit, EcgHistoryState>(
       builder: (BuildContext context, EcgHistoryState state) {
-        final ThemeData theme = Theme.of(context);
         final EcgWindow? window = state.window;
 
         return RefreshIndicator(
@@ -98,9 +98,7 @@ class EcgTab extends StatelessWidget {
                 Text(
                   'The trace is stored as raw ADC values so no clinical '
                   'interpretation is applied on the phone.',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  style: context.typography.meta,
                 ),
               ],
             ],
@@ -137,11 +135,7 @@ class _PresetSelector extends StatelessWidget {
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         const SizedBox(width: 4),
-        Text(
-          'Last ${selected.label}',
-          style: Theme.of(context).textTheme.labelSmall
-              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-        ),
+        Text('Last ${selected.label}', style: context.typography.meta),
       ],
     );
   }
@@ -222,9 +216,7 @@ class _TraceCard extends StatelessWidget {
                   child: Text(
                     '${window.samples.length} samples · '
                     '${window.sampleRate == null ? 'rate unknown' : '${window.sampleRate} Hz'}',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                    style: context.typography.meta,
                   ),
                 ),
                 if (state.isLoading)

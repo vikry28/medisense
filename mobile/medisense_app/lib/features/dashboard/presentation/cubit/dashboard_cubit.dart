@@ -4,7 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/ecg/ecg_buffer.dart';
-import '../../../../core/error/app_exception.dart';
+import '../../../../core/logging/app_exception.dart';
+import '../../../../core/models/alert.dart' show PageResult;
 import '../../../../core/models/ecg.dart';
 import '../../../../core/models/measurement.dart';
 import '../../../../core/realtime/realtime_service.dart';
@@ -20,6 +21,9 @@ class DashboardState {
     this.status = DashboardStatus.idle,
     this.deviceId,
     this.measurement,
+    this.recentMeasurements = const <Measurement>[],
+    this.series = const <SeriesPoint>[],
+    this.rangeHours = 1,
     this.ecgSamples = const <int>[],
     this.sampleRate,
     this.leadOff = false,
@@ -34,6 +38,9 @@ class DashboardState {
   final DashboardStatus status;
   final String? deviceId;
   final Measurement? measurement;
+  final List<Measurement> recentMeasurements;
+  final List<SeriesPoint> series;
+  final int rangeHours;
   final List<int> ecgSamples;
   final int? sampleRate;
   final bool leadOff;
@@ -53,6 +60,9 @@ class DashboardState {
     String? deviceId,
     Measurement? measurement,
     bool clearMeasurement = false,
+    List<Measurement>? recentMeasurements,
+    List<SeriesPoint>? series,
+    int? rangeHours,
     List<int>? ecgSamples,
     int? sampleRate,
     bool? leadOff,
@@ -68,6 +78,9 @@ class DashboardState {
       status: status ?? this.status,
       deviceId: deviceId ?? this.deviceId,
       measurement: clearMeasurement ? null : (measurement ?? this.measurement),
+      recentMeasurements: recentMeasurements ?? this.recentMeasurements,
+      series: series ?? this.series,
+      rangeHours: rangeHours ?? this.rangeHours,
       ecgSamples: ecgSamples ?? this.ecgSamples,
       sampleRate: sampleRate ?? this.sampleRate,
       leadOff: leadOff ?? this.leadOff,
@@ -140,6 +153,33 @@ class DashboardCubit extends Cubit<DashboardState> {
     await _realtime.subscribe(deviceId);
   }
 
+  Future<void> setRange(int hours) async {
+    if (hours == state.rangeHours) return;
+    _emit(state.copyWith(rangeHours: hours));
+    final deviceId = _deviceId;
+    if (deviceId == null) return;
+    try {
+      final now = DateTime.now().toUtc();
+      final series = await _measurements.series(
+        from: now.subtract(Duration(hours: hours)),
+        to: now,
+        bucket: _bucketFor(hours),
+        deviceId: deviceId,
+      );
+      if (_deviceId != deviceId || isClosed) return;
+      _emit(state.copyWith(series: series));
+    } on AppException catch (error) {
+      if (_deviceId != deviceId || isClosed) return;
+      _emit(state.copyWith(error: error.userMessage));
+    }
+  }
+
+  String _bucketFor(int hours) {
+    if (hours <= 1) return '5m';
+    if (hours <= 6) return '15m';
+    return '1h';
+  }
+
   void acknowledgeGap() {
     _buffer.acknowledgeGap();
     _emit(state.copyWith(ecgGap: false));
@@ -177,14 +217,25 @@ class DashboardCubit extends Cubit<DashboardState> {
 
   Future<void> _refreshFromRest(String deviceId) async {
     try {
+      final now = DateTime.now().toUtc();
       final results = await Future.wait<Object?>(<Future<Object?>>[
         _measurements.latest(deviceId: deviceId),
         _ecg.latest(deviceId: deviceId),
+        _measurements.series(
+          from: now.subtract(Duration(hours: state.rangeHours)),
+          to: now,
+          bucket: _bucketFor(state.rangeHours),
+          deviceId: deviceId,
+        ),
+        _measurements.history(deviceId: deviceId, limit: 3),
       ]);
       if (_deviceId != deviceId || isClosed) return;
 
       final measurement = results[0] as Measurement?;
       final batch = results[1] as EcgBatch?;
+      final series = results[2] as List<SeriesPoint>;
+      final recentPage = results[3] as PageResult<Measurement>;
+
       if (batch != null) {
         _buffer.load(
           batch.samples,
@@ -198,6 +249,8 @@ class DashboardCubit extends Cubit<DashboardState> {
           status: DashboardStatus.ready,
           measurement: measurement,
           clearMeasurement: measurement == null,
+          recentMeasurements: recentPage.items,
+          series: series,
           ecgSamples: _buffer.samples,
           sampleRate: _buffer.sampleRate,
           leadOff: _buffer.leadOff,
@@ -229,10 +282,17 @@ class DashboardCubit extends Cubit<DashboardState> {
     if (measurement.deviceId.isNotEmpty && measurement.deviceId != deviceId) {
       return;
     }
+    final List<Measurement> updatedRecent = <Measurement>[
+      measurement,
+      for (final Measurement existing in state.recentMeasurements)
+        if (existing.id != measurement.id) existing,
+    ].take(3).toList(growable: false);
+
     _emit(
       state.copyWith(
         status: DashboardStatus.ready,
         measurement: measurement,
+        recentMeasurements: updatedRecent,
         clearError: true,
         fromCache: false,
         updatedAt: DateTime.now().toUtc(),
@@ -279,8 +339,6 @@ class DashboardCubit extends Cubit<DashboardState> {
     }
   }
 
-  /// Fills the gap after a reconnect: joins the room again and reloads the last
-  /// few seconds of waveform plus the newest measurement.
   Future<void> _resync(String deviceId) async {
     await _realtime.subscribe(deviceId);
     try {
@@ -324,7 +382,7 @@ class DashboardCubit extends Cubit<DashboardState> {
       );
       await _writeSnapshot(force: true);
     } on Object {
-      // A failed resync keeps the previous buffer; the next batch fills it.
+      // A failed resync
     }
   }
 

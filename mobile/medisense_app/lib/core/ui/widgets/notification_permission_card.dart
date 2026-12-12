@@ -57,7 +57,7 @@ class _NotificationPermissionCardState
     final bool opened = await widget.service.openSettings();
     if (mounted && !opened) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open system settings.')),
+        const SnackBar(content: Text('Tidak dapat membuka pengaturan sistem.')),
       );
     }
     await _refresh();
@@ -67,30 +67,30 @@ class _NotificationPermissionCardState
     switch (_state) {
       case NotificationPermissionState.granted:
         return (
-          'Notifications allowed',
-          'Threshold alerts can reach you in the background.',
+          'Notifikasi diizinkan',
+          'Peringatan ambang dapat sampai ke Anda di latar belakang.',
           Icons.notifications_active_outlined,
           StatusTone.positive,
         );
       case NotificationPermissionState.denied:
         return (
-          'Notifications are off',
-          'Allow notifications to receive vital threshold alerts.',
+          'Notifikasi nonaktif',
+          'Izinkan notifikasi untuk menerima peringatan ambang tanda vital.',
           Icons.notifications_off_outlined,
           StatusTone.negative,
         );
       case NotificationPermissionState.permanentlyDenied:
       case NotificationPermissionState.restricted:
         return (
-          'Notifications blocked',
-          'Enable notifications in system settings to receive alerts.',
+          'Notifikasi diblokir',
+          'Aktifkan notifikasi di pengaturan sistem untuk menerima peringatan.',
           Icons.block_outlined,
           StatusTone.warning,
         );
       case NotificationPermissionState.unavailable:
         return (
-          'Notification status unavailable',
-          'Check your device settings if alerts do not arrive.',
+          'Status notifikasi tidak tersedia',
+          'Periksa pengaturan perangkat jika peringatan tidak masuk.',
           Icons.help_outline,
           StatusTone.neutral,
         );
@@ -102,11 +102,11 @@ class _NotificationPermissionCardState
       case NotificationPermissionState.granted:
         return null;
       case NotificationPermissionState.denied:
-        return 'Allow';
+        return 'Izinkan';
       case NotificationPermissionState.permanentlyDenied:
       case NotificationPermissionState.restricted:
       case NotificationPermissionState.unavailable:
-        return 'Settings';
+        return 'Pengaturan';
     }
   }
 
@@ -119,11 +119,11 @@ class _NotificationPermissionCardState
 
     return SectionCard(
       title: title,
-      subtitle: 'System permission for health alerts',
+      subtitle: 'Izin sistem untuk peringatan kesehatan',
       trailing: StatusPill(
         label: _state == NotificationPermissionState.granted
-            ? 'On'
-            : 'Action needed',
+            ? 'Aktif'
+            : 'Perlu tindakan',
         tone: tone,
         icon: icon,
         dense: true,

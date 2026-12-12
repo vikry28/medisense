@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 
-import '../error/app_exception.dart';
-import '../error/problem_details.dart';
+import 'app_exception.dart';
+import '../logging/problem_details.dart';
 import '../utils/json_utils.dart';
 
 AppException mapDioException(DioException error) {
@@ -26,7 +26,7 @@ AppException mapDioException(DioException error) {
     case DioExceptionType.badResponse:
       return _fromResponse(error);
     case DioExceptionType.transformTimeout:
-      throw UnimplementedError();
+      return AppException.timeout();
   }
 }
 

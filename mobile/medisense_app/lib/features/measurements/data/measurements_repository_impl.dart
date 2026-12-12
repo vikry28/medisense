@@ -51,6 +51,7 @@ class MeasurementsRepositoryImpl implements MeasurementsRepository {
       items: items,
       hasMore: result.meta?.hasMore ?? false,
       nextCursor: result.meta?.nextCursor,
+      total: result.meta?.total,
     );
   }
 

@@ -68,6 +68,9 @@ class HistoryState {
     this.series = const <SeriesPoint>[],
     this.recent = const <Measurement>[],
     this.stats = const SeriesStats(),
+    this.total = 0,
+    this.customFrom,
+    this.customTo,
     this.error,
   });
 
@@ -77,9 +80,16 @@ class HistoryState {
   final List<SeriesPoint> series;
   final List<Measurement> recent;
   final SeriesStats stats;
+
+  /// Total number of measurements matching the active filter.
+  final int total;
+  final DateTime? customFrom;
+  final DateTime? customTo;
   final String? error;
 
   bool get isLoading => status == HistoryStatus.loading;
+
+  bool get usesCustomRange => customFrom != null && customTo != null;
 
   bool get isEmpty => status == HistoryStatus.ready && series.isEmpty;
 
@@ -90,7 +100,11 @@ class HistoryState {
     List<SeriesPoint>? series,
     List<Measurement>? recent,
     SeriesStats? stats,
+    int? total,
+    DateTime? customFrom,
+    DateTime? customTo,
     String? error,
+    bool clearCustomRange = false,
     bool clearError = false,
   }) {
     return HistoryState(
@@ -100,6 +114,9 @@ class HistoryState {
       series: series ?? this.series,
       recent: recent ?? this.recent,
       stats: stats ?? this.stats,
+      total: total ?? this.total,
+      customFrom: clearCustomRange ? null : (customFrom ?? this.customFrom),
+      customTo: clearCustomRange ? null : (customTo ?? this.customTo),
       error: clearError ? null : (error ?? this.error),
     );
   }
@@ -117,10 +134,12 @@ class HistoryCubit extends Cubit<HistoryState> {
     _deviceId = deviceId;
     final HistoryRange range = state.range;
     final MeasurementParameter parameter = state.parameter;
+    final DateTime? customFrom = state.customFrom;
+    final DateTime? customTo = state.customTo;
     emit(state.copyWith(status: HistoryStatus.loading, clearError: true));
 
-    final DateTime to = DateTime.now().toUtc();
-    final DateTime from = to.subtract(range.duration);
+    final DateTime to = customTo ?? DateTime.now().toUtc();
+    final DateTime from = customFrom ?? to.subtract(range.duration);
 
     try {
       final List<Object?> results = await Future.wait<Object?>(
@@ -141,7 +160,10 @@ class HistoryCubit extends Cubit<HistoryState> {
           ),
         ],
       );
-      if (isClosed || !_isCurrent(range, parameter, deviceId)) return;
+      if (isClosed ||
+          !_isCurrent(range, parameter, customFrom, customTo, deviceId)) {
+        return;
+      }
 
       final List<SeriesPoint> series = results[0] as List<SeriesPoint>;
       final PageResult<Measurement> page =
@@ -153,11 +175,15 @@ class HistoryCubit extends Cubit<HistoryState> {
           series: series,
           recent: page.items,
           stats: SeriesStats.fromSeries(series, parameter),
+          total: page.total ?? page.items.length,
           clearError: true,
         ),
       );
     } on Object catch (error) {
-      if (isClosed || !_isCurrent(range, parameter, deviceId)) return;
+      if (isClosed ||
+          !_isCurrent(range, parameter, customFrom, customTo, deviceId)) {
+        return;
+      }
       emit(
         state.copyWith(
           status: HistoryStatus.error,
@@ -170,8 +196,63 @@ class HistoryCubit extends Cubit<HistoryState> {
   Future<void> refresh() => load(deviceId: _deviceId);
 
   Future<void> setRange(HistoryRange range) async {
-    if (range == state.range) return;
-    emit(state.copyWith(range: range));
+    if (range == state.range && !state.usesCustomRange) return;
+    emit(state.copyWith(range: range, clearCustomRange: true));
+    await load(deviceId: _deviceId);
+  }
+
+  Future<void> setCustomRange(DateTime from, DateTime to) async {
+    final DateTime fromUtc = from.toUtc();
+    final DateTime toUtc = to.toUtc();
+    if (state.customFrom == fromUtc && state.customTo == toUtc) return;
+    emit(
+      state.copyWith(customFrom: fromUtc, customTo: toUtc, clearError: true),
+    );
+    await load(deviceId: _deviceId);
+  }
+
+  Future<void> applyPresetFilter({
+    required MeasurementParameter parameter,
+    required HistoryRange range,
+  }) async {
+    final bool unchanged =
+        parameter == state.parameter &&
+        range == state.range &&
+        !state.usesCustomRange;
+    if (unchanged) return;
+
+    emit(
+      state.copyWith(
+        parameter: parameter,
+        range: range,
+        clearCustomRange: true,
+        clearError: true,
+      ),
+    );
+    await load(deviceId: _deviceId);
+  }
+
+  Future<void> applyFilter({
+    required MeasurementParameter parameter,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final DateTime fromUtc = from.toUtc();
+    final DateTime toUtc = to.toUtc();
+    final bool unchanged =
+        parameter == state.parameter &&
+        fromUtc == state.customFrom &&
+        toUtc == state.customTo;
+    if (unchanged) return;
+
+    emit(
+      state.copyWith(
+        parameter: parameter,
+        customFrom: fromUtc,
+        customTo: toUtc,
+        clearError: true,
+      ),
+    );
     await load(deviceId: _deviceId);
   }
 
@@ -184,10 +265,14 @@ class HistoryCubit extends Cubit<HistoryState> {
   bool _isCurrent(
     HistoryRange range,
     MeasurementParameter parameter,
+    DateTime? customFrom,
+    DateTime? customTo,
     String? deviceId,
   ) {
     return range == state.range &&
         parameter == state.parameter &&
+        customFrom == state.customFrom &&
+        customTo == state.customTo &&
         deviceId == _deviceId;
   }
 }

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Label/value row used by device details and profile screens.
 class InfoRow extends StatelessWidget {
   const InfoRow({
     super.key,

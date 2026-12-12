@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/ui/app_theme.dart';
+import '../../../../core/ui/app_typography.dart';
 import '../../../../core/ui/widgets/section_card.dart';
 import '../../../../core/ui/widgets/status_pill.dart';
 import '../../../devices/presentation/cubit/devices_cubit.dart';
@@ -49,7 +50,7 @@ class DeviceSelector extends StatelessWidget {
                   device?.name ?? 'No device selected',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall,
+                  style: context.typography.cardTitle,
                 ),
                 const SizedBox(height: 4),
                 Row(
@@ -59,9 +60,7 @@ class DeviceSelector extends StatelessWidget {
                         device?.deviceCode ?? 'Pair a sensor to start',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                        style: context.typography.cardSubtitle,
                       ),
                     ),
                     if (device != null) ...<Widget>[
@@ -104,7 +103,7 @@ class DeviceSelector extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                 child: Text(
                   'Select a device',
-                  style: Theme.of(sheetContext).textTheme.titleMedium,
+                  style: sheetContext.typography.sectionTitle,
                 ),
               ),
               if (state.devices.isEmpty)

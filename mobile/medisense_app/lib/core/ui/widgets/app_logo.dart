@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_theme.dart';
+import '../app_typography.dart';
 
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 48, this.showWordmark = true});
@@ -10,7 +11,6 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final Widget mark = Container(
       width: size,
       height: size,
@@ -38,10 +38,7 @@ class AppLogo extends StatelessWidget {
         const SizedBox(width: 12),
         Text(
           'MediSense',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.6,
-          ),
+          style: context.typography.heroCardTitle.copyWith(letterSpacing: -0.6),
         ),
       ],
     );

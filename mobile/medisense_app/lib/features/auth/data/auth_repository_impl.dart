@@ -1,4 +1,4 @@
-import '../../../core/error/app_exception.dart';
+import '../../../core/logging/app_exception.dart';
 import '../../../core/models/user.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/session_manager.dart';
@@ -126,6 +126,30 @@ class AuthRepositoryImpl implements AuthRepository {
       // Best effort, same as logout.
     }
     await _clearLocal();
+  }
+
+  @override
+  Future<void> requestPasswordReset({required String email}) async {
+    await _api.post(
+      '/auth/forgot-password',
+      body: <String, dynamic>{'email': email.trim()},
+    );
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    await _api.post(
+      '/auth/reset-password',
+      body: <String, dynamic>{
+        'email': email.trim(),
+        'code': code.trim(),
+        'newPassword': newPassword,
+      },
+    );
   }
 
   @override

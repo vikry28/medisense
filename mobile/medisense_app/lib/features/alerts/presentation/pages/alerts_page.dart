@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/models/alert.dart';
 import '../../../../core/ui/app_theme.dart';
+import '../../../../core/ui/app_typography.dart';
 import '../../../../core/ui/parameter_style.dart';
+import '../../../../core/ui/widgets/app_header.dart';
 import '../../../../core/ui/widgets/empty_state.dart';
 import '../../../../core/ui/widgets/error_banner.dart';
 import '../../../../core/ui/widgets/loading_view.dart';
@@ -37,22 +39,36 @@ class _AlertsPageState extends State<AlertsPage> {
     return BlocBuilder<AlertsCubit, AlertsState>(
       builder: (BuildContext context, AlertsState state) {
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Alerts'),
+          appBar: AppHeader(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            leading: context.canPop()
+                ? AppHeaderIconAction(
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    tooltip: 'Kembali',
+                    size: 40,
+                    iconSize: 18,
+                    onTap: () => context.pop(),
+                  )
+                : null,
+            title: 'Peringatan',
+            subtitle: 'Notifikasi & ambang batas',
             actions: <Widget>[
-              IconButton(
-                tooltip: 'Mark all as read',
-                onPressed: state.mutating || state.unreadCount == 0
-                    ? null
+              AppHeaderIconAction(
+                icon: Icons.done_all,
+                tooltip: 'Tandai semua sudah dibaca',
+                size: 40,
+                iconSize: 18,
+                onTap: state.mutating || state.unreadCount == 0
+                    ? () {}
                     : () => context.read<AlertsCubit>().markAllRead(),
-                icon: const Icon(Icons.done_all),
               ),
-              IconButton(
+              AppHeaderIconAction(
+                icon: Icons.tune,
                 tooltip: 'Alert thresholds',
-                onPressed: () => context.push('/alerts/config'),
-                icon: const Icon(Icons.tune),
+                size: 40,
+                iconSize: 18,
+                onTap: () => context.push('/alerts/config'),
               ),
-              const SizedBox(width: 4),
             ],
           ),
           body: _buildBody(context, state),
@@ -63,7 +79,7 @@ class _AlertsPageState extends State<AlertsPage> {
 
   Widget _buildBody(BuildContext context, AlertsState state) {
     if (state.status == AlertsStatus.loading && !state.hasAlerts) {
-      return const LoadingView(message: 'Loading alerts…');
+      return const LoadingView(message: 'Memuat peringatan…');
     }
 
     final ThemeData theme = Theme.of(context);
@@ -90,11 +106,11 @@ class _AlertsPageState extends State<AlertsPage> {
                   ? Icons.mark_email_read_outlined
                   : Icons.notifications_none_outlined,
               title: state.filter == AlertsFilter.unread
-                  ? 'No unread alerts'
-                  : 'No alerts yet',
+                  ? 'Tidak ada peringatan belum dibaca'
+                  : 'Belum ada peringatan',
               message: state.parameter == null
-                  ? 'Alerts appear here as soon as a vital crosses its threshold.'
-                  : 'No ${state.parameter!.label.toLowerCase()} alerts match this filter.',
+                  ? 'Peringatan muncul di sini begitu tanda vital melewati ambangnya.'
+                  : 'Tidak ada peringatan ${state.parameter!.label.toLowerCase()} yang cocok dengan filter ini.',
             )
           else ...<Widget>[
             for (final AlertModel alert in state.alerts) ...<Widget>[
@@ -121,7 +137,7 @@ class _AlertsPageState extends State<AlertsPage> {
                         )
                       : const Icon(Icons.expand_more),
                   label: Text(
-                    state.loadingMore ? 'Loading…' : 'Load older alerts',
+                    state.loadingMore ? 'Memuat…' : 'Muat peringatan lama',
                   ),
                 ),
               ),
@@ -130,8 +146,8 @@ class _AlertsPageState extends State<AlertsPage> {
           Center(
             child: Text(
               state.unreadCapped
-                  ? '${state.unreadCount}+ unread'
-                  : '${state.unreadCount} unread',
+                  ? '${state.unreadCount}+ belum dibaca'
+                  : '${state.unreadCount} belum dibaca',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -163,7 +179,7 @@ class _FilterRow extends StatelessWidget {
           ),
         const Spacer(),
         PopupMenuButton<AlertParameter?>(
-          tooltip: 'Filter by parameter',
+          tooltip: 'Saring berdasarkan parameter',
           icon: Icon(
             state.parameter == null
                 ? Icons.filter_alt_outlined
@@ -176,7 +192,7 @@ class _FilterRow extends StatelessWidget {
               CheckedPopupMenuItem<AlertParameter?>(
                 value: null,
                 checked: state.parameter == null,
-                child: const Text('All parameters'),
+                child: const Text('Semua parameter'),
               ),
               for (final AlertParameter parameter in AlertParameter.values)
                 CheckedPopupMenuItem<AlertParameter?>(
@@ -232,7 +248,7 @@ class _AlertCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         alert.parameter.label,
-                        style: theme.textTheme.labelLarge?.copyWith(
+                        style: context.typography.cardTitle.copyWith(
                           color: color,
                         ),
                       ),
@@ -251,8 +267,9 @@ class _AlertCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   alert.message,
-                  style: theme.textTheme.bodyMedium?.copyWith(
+                  style: context.typography.cardSubtitle.copyWith(
                     fontWeight: unread ? FontWeight.w600 : FontWeight.w400,
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -266,24 +283,20 @@ class _AlertCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     Text(
                       relativeTime(alert.createdAt),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                      style: context.typography.meta,
                     ),
                     if (alert.direction != null) ...<Widget>[
                       const SizedBox(width: 8),
                       Text(
                         alert.direction!.label,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                        style: context.typography.meta,
                       ),
                     ],
                     const Spacer(),
                     if (unread)
                       Text(
-                        'Tap to mark read',
-                        style: theme.textTheme.labelSmall?.copyWith(
+                        'Ketuk untuk tandai dibaca',
+                        style: context.typography.badge.copyWith(
                           color: theme.colorScheme.primary,
                         ),
                       ),

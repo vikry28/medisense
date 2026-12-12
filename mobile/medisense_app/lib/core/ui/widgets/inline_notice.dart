@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_theme.dart';
+import '../app_typography.dart';
 
 enum NoticeTone { info, warning, danger, success }
 
-/// Compact contextual notice (offline snapshot, lead-off detector, gap).
 class InlineNotice extends StatelessWidget {
   const InlineNotice({
     super.key,
@@ -64,7 +64,7 @@ class InlineNotice extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: theme.textTheme.bodySmall?.copyWith(
+              style: context.typography.cardSubtitle.copyWith(
                 color: theme.colorScheme.onSurface,
               ),
             ),

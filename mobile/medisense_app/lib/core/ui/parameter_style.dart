@@ -31,11 +31,11 @@ extension MeasurementParameterStyle on MeasurementParameter {
   String get shortLabel {
     switch (this) {
       case MeasurementParameter.heartRate:
-        return 'Heart rate';
+        return 'Denyut';
       case MeasurementParameter.spo2:
         return 'SpO2';
       case MeasurementParameter.temperature:
-        return 'Temp';
+        return 'Suhu';
     }
   }
 }

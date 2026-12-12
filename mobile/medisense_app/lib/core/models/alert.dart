@@ -1,10 +1,10 @@
 import '../utils/json_utils.dart';
 
 enum AlertParameter {
-  heartRate('HEART_RATE', 'Heart rate'),
+  heartRate('HEART_RATE', 'Denyut Jantung'),
   spo2('SPO2', 'SpO2'),
-  temperature('TEMPERATURE', 'Temperature'),
-  deviceConnection('DEVICE_CONNECTION', 'Device connection');
+  temperature('TEMPERATURE', 'Suhu Tubuh'),
+  deviceConnection('DEVICE_CONNECTION', 'Koneksi Perangkat');
 
   const AlertParameter(this.wire, this.label);
 
@@ -45,7 +45,7 @@ enum AlertDirection {
 
   final String wire;
 
-  String get label => this == low ? 'below range' : 'above range';
+  String get label => this == low ? 'di bawah rentang' : 'di atas rentang';
 
   static AlertDirection? parse(Object? value) {
     switch (value?.toString().toUpperCase()) {
@@ -199,9 +199,11 @@ class PageResult<T> {
     required this.items,
     required this.hasMore,
     this.nextCursor,
+    this.total,
   });
 
   final List<T> items;
   final bool hasMore;
   final String? nextCursor;
+  final int? total;
 }

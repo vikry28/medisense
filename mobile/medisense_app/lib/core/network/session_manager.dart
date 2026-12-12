@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 
 import '../config/app_config.dart';
-import '../error/app_exception.dart';
-import '../error/error_mapper.dart';
+import '../logging/app_exception.dart';
+import '../logging/error_mapper.dart';
 import '../logging/app_logger.dart';
 import '../models/user.dart';
 import '../utils/json_utils.dart';

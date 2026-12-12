@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../config/app_config.dart';
 import '../logging/app_logger.dart';
 import '../permissions/notification_permission.dart';
+import 'push_token_registrar.dart';
 
 const String _channelId = 'medisense_alerts';
 const String _channelName = 'MediSense alerts';
@@ -20,14 +22,19 @@ Future<void> _onBackgroundMessage(RemoteMessage message) async {
 }
 
 class PushService {
-  PushService({this.permissions = const NotificationPermissionService()});
+  PushService({
+    this.permissions = const NotificationPermissionService(),
+    this.tokenRegistrar,
+  });
 
   final NotificationPermissionService permissions;
+  final PushTokenRegistrar? tokenRegistrar;
   final FlutterLocalNotificationsPlugin _local =
       FlutterLocalNotificationsPlugin();
 
   GoRouter? _router;
   bool _initialized = false;
+  String? _currentToken;
 
   Future<void> initialize(GoRouter router) async {
     if (_initialized) return;
@@ -68,7 +75,7 @@ class PushService {
 
       FirebaseMessaging.onMessage.listen(_onForegroundMessage);
       FirebaseMessaging.onMessageOpenedApp.listen(_onMessageOpened);
-      messaging.onRegistered.listen(_logToken);
+      messaging.onRegistered.listen(_handleToken);
       await messaging.register();
 
       final RemoteMessage? initial = await messaging.getInitialMessage();
@@ -114,12 +121,55 @@ class PushService {
     }
   }
 
-  void _logToken(String? token) {
+  void _handleToken(String? token) {
     if (token == null || token.isEmpty) return;
+    _currentToken = token;
     AppLogger.debug(
       'FCM registration received',
       context: <String, Object?>{'token': AppLogger.fingerprint(token)},
     );
+    _registerToken(token);
+  }
+
+  String get _platform {
+    if (kIsWeb) return 'web';
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.iOS:
+      case TargetPlatform.macOS:
+        return 'ios';
+      default:
+        return 'android';
+    }
+  }
+
+  Future<void> _registerToken(String token) async {
+    final PushTokenRegistrar? registrar = tokenRegistrar;
+    if (registrar == null) return;
+    try {
+      await registrar.register(token: token, platform: _platform);
+      AppLogger.debug('FCM token registered with backend');
+    } on Object catch (error) {
+      AppLogger.debug('FCM token registration deferred: $error');
+    }
+  }
+
+  Future<void> onSignedIn() async {
+    final String? token = _currentToken;
+    if (token != null) {
+      await _registerToken(token);
+    }
+  }
+
+  Future<void> onSignedOut() async {
+    final String? token = _currentToken;
+    final PushTokenRegistrar? registrar = tokenRegistrar;
+    if (token == null || registrar == null) return;
+    try {
+      await registrar.unregister(token: token);
+      AppLogger.debug('FCM token unregistered from backend');
+    } on Object catch (error) {
+      AppLogger.debug('FCM token unregistration skipped: $error');
+    }
   }
 
   Future<void> _onForegroundMessage(RemoteMessage message) async {

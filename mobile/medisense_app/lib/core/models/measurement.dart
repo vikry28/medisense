@@ -10,11 +10,11 @@ enum SignalQuality {
   String get label {
     switch (this) {
       case SignalQuality.good:
-        return 'Good signal';
+        return 'Sinyal baik';
       case SignalQuality.fair:
-        return 'Fair signal';
+        return 'Sinyal cukup';
       case SignalQuality.poor:
-        return 'Poor signal';
+        return 'Sinyal buruk';
     }
   }
 
@@ -94,9 +94,9 @@ class Measurement {
 }
 
 enum MeasurementParameter {
-  heartRate('HEART_RATE', 'Heart rate', 'bpm', 0),
+  heartRate('HEART_RATE', 'Denyut Jantung', 'bpm', 0),
   spo2('SPO2', 'SpO2', '%', 0),
-  temperature('TEMPERATURE', 'Temperature', '°C', 2);
+  temperature('TEMPERATURE', 'Suhu Tubuh', '°C', 2);
 
   const MeasurementParameter(this.wire, this.label, this.unit, this.decimals);
 

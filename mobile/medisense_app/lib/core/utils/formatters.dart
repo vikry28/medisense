@@ -46,3 +46,22 @@ String formatDurationLabel(Duration duration) {
   if (seconds < 60) return '${seconds}s';
   return '${duration.inMinutes}m';
 }
+
+String timeLabelFor(DateTime? dt) {
+  if (dt == null) return '--:-- WIB';
+  final DateTime local = dt.toLocal();
+  final String hh = local.hour.toString().padLeft(2, '0');
+  final String mm = local.minute.toString().padLeft(2, '0');
+  return '$hh:$mm WIB';
+}
+
+String formatTimestampToTime(String timestamp) {
+  if (timestamp.isEmpty) return '--:--';
+
+  try {
+    DateTime dateTime = DateTime.parse(timestamp);
+    return DateFormat.Hm().format(dateTime);
+  } catch (e) {
+    return '--:--';
+  }
+}

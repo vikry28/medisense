@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/error/app_exception.dart';
+import '../../../../core/logging/app_exception.dart';
 import '../../domain/auth_repository.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';

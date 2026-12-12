@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_theme.dart';
+import '../app_typography.dart';
 
 enum StatusTone { positive, negative, neutral, warning, info }
 
-/// Small rounded label, for example a device online/offline state.
 class StatusPill extends StatelessWidget {
   const StatusPill({
     super.key,
@@ -60,9 +60,9 @@ class StatusPill extends StatelessWidget {
             label,
             style:
                 (dense
-                        ? theme.textTheme.labelSmall
-                        : theme.textTheme.labelMedium)
-                    ?.copyWith(color: color, fontWeight: FontWeight.w600),
+                        ? context.typography.badge
+                        : context.typography.badge.copyWith(fontSize: 12))
+                    .copyWith(color: color),
           ),
         ],
       ),

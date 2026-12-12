@@ -2,8 +2,6 @@ import 'package:dio/dio.dart';
 
 import '../logging/app_logger.dart';
 
-/// Logs HTTP method, path, status and duration without ever printing headers or
-/// request bodies, which may contain access tokens or personal data.
 class LoggingInterceptor extends Interceptor {
   static const String _stopwatchKey = 'logging.stopwatch';
 
@@ -44,8 +42,21 @@ class LoggingInterceptor extends Interceptor {
         'type': err.type.name,
         'status': err.response?.statusCode,
         'ms': stopwatch?.elapsedMilliseconds ?? 0,
+        if (_serverDetail(err) case final String detail) 'detail': detail,
       },
     );
     handler.next(err);
+  }
+
+  /// Extracts the `detail`/`message` from an RFC 9457 problem response so the
+  /// failing endpoint reports an actionable reason instead of a generic 500.
+  String? _serverDetail(DioException err) {
+    final Object? body = err.response?.data;
+    if (body is Map) {
+      final Object? detail = body['detail'] ?? body['message'];
+      if (detail is String && detail.isNotEmpty) return detail;
+      if (detail is List) return detail.join('; ');
+    }
+    return null;
   }
 }
