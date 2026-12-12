@@ -5,14 +5,20 @@ import { AppException } from "../../common/errors/app.exception";
 import { hashPassword, verifyPassword } from "../../common/utils/password";
 import { PrismaService } from "../../prisma/prisma.service";
 import { AlertsService } from "../alerts/alerts.service";
+import { ForgotPasswordDto } from "./dto/forgot-password.dto";
 import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
 import { ResendVerificationDto } from "./dto/resend-verification.dto";
+import { ResetPasswordDto } from "./dto/reset-password.dto";
 import { VerifyEmailDto } from "./dto/verify-email.dto";
 import {
   EmailVerificationService,
   ResendVerificationResult,
 } from "./email-verification.service";
+import {
+  PasswordResetService,
+  RequestPasswordResetResult,
+} from "./password-reset.service";
 import {
   TokenMeta,
   TokenPair,
@@ -38,6 +44,7 @@ export class AuthService {
     private readonly tokenService: TokenService,
     private readonly alertsService: AlertsService,
     private readonly emailVerification: EmailVerificationService,
+    private readonly passwordReset: PasswordResetService,
   ) {}
 
   async register(dto: RegisterDto): Promise<RegistrationResult> {
@@ -141,5 +148,15 @@ export class AuthService {
 
   async logoutAll(userId: string): Promise<void> {
     await this.tokenService.revokeAll(userId);
+  }
+
+  async requestPasswordReset(
+    dto: ForgotPasswordDto,
+  ): Promise<RequestPasswordResetResult> {
+    return this.passwordReset.request(dto.email);
+  }
+
+  async resetPassword(dto: ResetPasswordDto) {
+    return this.passwordReset.reset(dto);
   }
 }

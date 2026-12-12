@@ -13,11 +13,13 @@ import { Public } from "../../common/decorators/public.decorator";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { AuthenticatedUser } from "../../common/types/authenticated-user";
 import { AuthService } from "./auth.service";
+import { ForgotPasswordDto } from "./dto/forgot-password.dto";
 import { LoginDto } from "./dto/login.dto";
 import { LogoutDto } from "./dto/logout.dto";
 import { RefreshTokenDto } from "./dto/refresh-token.dto";
 import { RegisterDto } from "./dto/register.dto";
 import { ResendVerificationDto } from "./dto/resend-verification.dto";
+import { ResetPasswordDto } from "./dto/reset-password.dto";
 import { VerifyEmailDto } from "./dto/verify-email.dto";
 
 @ApiTags("Auth")
@@ -88,6 +90,24 @@ export class AuthController {
   @ApiOperation({ summary: "Revoke all refresh tokens for the current user" })
   async logoutAll(@CurrentUser() user: AuthenticatedUser): Promise<void> {
     await this.authService.logoutAll(user.id);
+  }
+
+  @Public()
+  @Post("forgot-password")
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @ApiOperation({ summary: "Send a password reset code to an email address" })
+  async forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return { data: await this.authService.requestPasswordReset(dto) };
+  }
+
+  @Public()
+  @Post("reset-password")
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: "Reset a password using an emailed code" })
+  async resetPassword(@Body() dto: ResetPasswordDto) {
+    return { data: await this.authService.resetPassword(dto) };
   }
 }
 

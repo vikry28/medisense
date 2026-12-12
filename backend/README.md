@@ -65,22 +65,46 @@ Then:
 New registrations must verify their email before they can log in. In the
 Compose stack, the 6-digit code is delivered to Mailpit.
 
-Demo account created by the seed:
+### Seeded accounts
 
-```text
-email:    demo@medisense.local
-password: Demo1234!
-```
-
-The demo account is seeded as already verified, so login returns tokens
-immediately.
-
-Seeded devices:
-
-| Device | Purpose | Pairing |
+| Role | Email | Password |
 | --- | --- | --- |
-| `ESP32-001` | Pre-paired with the demo user, intended for the MQTT simulator | none |
-| `ESP32-002` | Pairing demo from the Flutter app | code `123456` (valid 30 days) |
+| User | `demo@medisense.local` | `Demo1234!` |
+| User | `pasien@medisense.local` | `Pasien1234!` |
+| Admin | `admin@medisense.local` | `Admin1234!` |
+| Unverified | `unverified@medisense.local` | `Demo1234!` |
+
+All accounts except the unverified one are seeded as already verified, so login
+returns tokens immediately.
+
+### Seeded devices
+
+| Device | Owner | State | Pairing |
+| --- | --- | --- | --- |
+| `ESP32-001` | demo | ONLINE | pre-paired |
+| `ESP32-003` | demo | ONLINE | pre-paired |
+| `ESP32-004` | pasien | OFFLINE | pre-paired |
+| `ESP32-005` | admin | ONLINE | pre-paired |
+| `ESP32-002` | — | OFFLINE | code `123456` (valid 30 days) |
+
+### Seeded telemetry
+
+The seed is **re-runnable**: every run first deletes the previously generated
+`seed-` telemetry and regenerates it relative to the current time, so REST and
+WebSocket history stays fresh without wiping user-created rows.
+
+For each paired device it creates:
+
+- ~7 days of measurements with tiered density (1 h buckets, 15 min buckets,
+  5 min buckets and 1 min buckets) so every history range returns data.
+- Continuous one-second ECG batches (250 Hz) covering the last 2 minutes, so the
+  10 s, 30 s and 2 min presets return a waveform.
+- Clinical anomalies (high/low heart rate, low SpO2, high temperature) linked to
+  `READ` and `UNREAD` alerts, plus device-connection alerts.
+- Default alert configurations for every account.
+
+Re-run the seed whenever you want the demo data re-anchored to "now".
+
 
 > The host PostgreSQL port defaults to **5433** because port 5432 is commonly already in use. Change `POSTGRES_PORT` in `infrastructure/.env` if needed.
 
@@ -381,6 +405,43 @@ device self-registration endpoint. To add a device, create its database row, add
 a broker user to the `mosquitto-init` password file, and configure the firmware
 with that username and password.
 
+## Live telemetry simulator
+
+The seed populates REST history, but live Socket.IO events require MQTT traffic.
+`prisma/mqtt-simulator.ts` publishes realistic telemetry, ECG and status
+messages for one device, so the ingestor stores them and emits
+`measurement:update`, `ecg:update`, `device:status` and `alert:new` exactly like
+real hardware.
+
+Run it on the host against the plaintext listener:
+
+```bash
+cd backend
+npm run simulate
+```
+
+Or inside the backend container against TLS:
+
+```bash
+docker compose exec backend npm run simulate
+```
+
+Defaults: device `ESP32-001`, `mqtt://localhost:1883`, telemetry every 2 s, ECG
+every 1 s and status every 15 s. Override with environment variables:
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `SIM_DEVICE_CODE` | `ESP32-001` | Must exist in the database and have a broker user |
+| `SIM_MQTT_URL` | `mqtt://localhost:1883` | Use `mqtts://mosquitto:8883` inside Compose |
+| `SIM_MQTT_USERNAME` / `SIM_MQTT_PASSWORD` | device code / `device-secret-001` | Must match a broker user |
+| `SIM_MQTT_CA_PATH` | empty | CA bundle for `mqtts://`; Compose path is `/mosquitto/certs/ca.crt` |
+| `SIM_TELEMETRY_INTERVAL_MS` | `2000` | Telemetry publish interval |
+| `SIM_ECG_INTERVAL_MS` | `1000` | ECG batch publish interval |
+| `SIM_STATUS_INTERVAL_MS` | `15000` | Online status publish interval |
+
+Only `ESP32-001` and `ESP32-002` have development broker credentials; point
+`mosquitto-init` at other device codes before simulating them.
+
 ## WebSocket contract
 
 Namespace: `/realtime`. Authenticate during the Socket.IO handshake:
@@ -453,7 +514,8 @@ src/
 prisma/
 ├── schema.prisma
 ├── migrations/
-└── seed.ts
+├── seed.ts
+└── mqtt-simulator.ts
 test/                # e2e specs (database required)
 ```
 
@@ -503,11 +565,25 @@ CA/certificates and remove the plaintext listener, run multiple instances behind
 a shared rate limiter (Redis), add a Redis adapter for Socket.IO, add
 backup/retention policies, and review healthcare data compliance requirements.
 
+## Push notifications (FCM)
+
+Alerts are delivered in-app over Socket.IO and can also be pushed to mobile
+devices through Firebase Cloud Messaging:
+
+- `POST /notifications/device-tokens` registers the FCM token for the signed-in
+  user (body: `{ "token": "...", "platform": "android" | "ios" | "web" }`).
+- `DELETE /notifications/device-tokens` removes it (body: `{ "token": "..." }`).
+- When `FCM_ENABLED=true` and the Firebase service-account variables are set,
+  the backend sends a push for every new alert. Without credentials the push
+  layer stays disabled and alerting continues over WebSocket.
+
+Push token registration is best-effort and never blocks the app: if the
+`device_tokens` migration has not been applied yet, the endpoint logs a warning
+and the app keeps working.
+
 ## Out of scope for this backend milestone
 
 - PDF report export (PRD FR-023, low priority)
-- Push notifications (in-app WebSocket alerts only)
 - Caregiver and administrator workflows
 - ECG clinical analysis (arrhythmia detection, QRS feature extraction); the
   backend stores and streams the raw AD8232 waveform only
-- MQTT simulator application (next milestone)

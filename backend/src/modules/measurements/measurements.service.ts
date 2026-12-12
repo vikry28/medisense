@@ -18,6 +18,17 @@ const PARAMETER_COLUMN: Record<
   TEMPERATURE: "temperature",
 };
 
+// Actual database column names for raw SQL. Prisma field names (used in
+// `where` clauses) differ, so they must not be reused inside `$queryRaw`.
+const PARAMETER_DB_COLUMN: Record<
+  "HEART_RATE" | "SPO2" | "TEMPERATURE",
+  string
+> = {
+  HEART_RATE: "heart_rate",
+  SPO2: "spo2",
+  TEMPERATURE: "temperature",
+};
+
 const BUCKET_MS: Record<SeriesBucket, number> = {
   "1m": 60_000,
   "5m": 5 * 60_000,
@@ -65,15 +76,20 @@ export class MeasurementsService {
     }
 
     const cursor = decodeCursor(query.cursor);
-    if (cursor) {
-      where.OR = [
-        { measuredAt: { lt: cursor.date } },
-        { measuredAt: cursor.date, id: { lt: cursor.id } },
-      ];
-    }
+    const total = await this.prisma.measurement.count({ where });
+
+    const pageWhere: Prisma.MeasurementWhereInput = cursor
+      ? {
+          ...where,
+          OR: [
+            { measuredAt: { lt: cursor.date } },
+            { measuredAt: cursor.date, id: { lt: cursor.id } },
+          ],
+        }
+      : where;
 
     const rows = await this.prisma.measurement.findMany({
-      where,
+      where: pageWhere,
       orderBy: [{ measuredAt: "desc" }, { id: "desc" }],
       take: limit + 1,
     });
@@ -86,6 +102,7 @@ export class MeasurementsService {
       items: items.map(toMeasurementDto),
       meta: {
         limit,
+        total,
         hasMore,
         nextCursor:
           hasMore && last ? encodeCursor(last.measuredAt, last.id) : null,
@@ -146,7 +163,7 @@ export class MeasurementsService {
     }
 
     const column = query.parameter
-      ? Prisma.raw(`"${PARAMETER_COLUMN[query.parameter]}"`)
+      ? Prisma.raw(`"${PARAMETER_DB_COLUMN[query.parameter]}"`)
       : undefined;
     const deviceFilter = query.deviceId
       ? Prisma.sql`AND "device_id" = ${query.deviceId}::uuid`

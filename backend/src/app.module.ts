@@ -16,6 +16,7 @@ import { EcgModule } from "./modules/ecg/ecg.module";
 import { HealthModule } from "./modules/health/health.module";
 import { MeasurementsModule } from "./modules/measurements/measurements.module";
 import { MqttModule } from "./modules/mqtt/mqtt.module";
+import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { RealtimeModule } from "./modules/realtime/realtime.module";
 import { UsersModule } from "./modules/users/users.module";
 import { PrismaModule } from "./prisma/prisma.module";
@@ -87,6 +88,7 @@ import { PrismaModule } from "./prisma/prisma.module";
     EcgModule,
     RealtimeModule,
     MqttModule,
+    NotificationsModule,
     HealthModule,
   ],
   providers: [

@@ -29,6 +29,13 @@ export const envValidationSchema = Joi.object({
   EMAIL_OTP_MAX_ATTEMPTS: Joi.number().integer().min(1).default(5),
   EMAIL_OTP_RESEND_COOLDOWN_SECONDS: Joi.number().integer().min(1).default(60),
 
+  PASSWORD_RESET_TTL_MINUTES: Joi.number().integer().positive().default(10),
+  PASSWORD_RESET_MAX_ATTEMPTS: Joi.number().integer().min(1).default(5),
+  PASSWORD_RESET_RESEND_COOLDOWN_SECONDS: Joi.number()
+    .integer()
+    .min(1)
+    .default(60),
+
   MAIL_TRANSPORT: Joi.string().valid("console", "smtp").default("console"),
   SMTP_HOST: Joi.string().default("localhost"),
   SMTP_PORT: Joi.number().port().default(1025),
@@ -36,6 +43,11 @@ export const envValidationSchema = Joi.object({
   SMTP_USER: Joi.string().allow("").optional(),
   SMTP_PASSWORD: Joi.string().allow("").optional(),
   SMTP_FROM: Joi.string().default("MediSense <no-reply@medisense.local>"),
+
+  FCM_ENABLED: Joi.boolean().default(false),
+  FIREBASE_PROJECT_ID: Joi.string().allow("").optional(),
+  FIREBASE_CLIENT_EMAIL: Joi.string().allow("").optional(),
+  FIREBASE_PRIVATE_KEY: Joi.string().allow("").optional(),
 
   MQTT_ENABLED: Joi.boolean().default(true),
   MQTT_URL: Joi.string().default("mqtt://localhost:1883"),
