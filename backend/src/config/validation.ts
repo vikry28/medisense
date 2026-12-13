@@ -44,6 +44,17 @@ export const envValidationSchema = Joi.object({
   SMTP_PASSWORD: Joi.string().allow("").optional(),
   SMTP_FROM: Joi.string().default("MediSense <no-reply@medisense.local>"),
 
+  GOOGLE_CLIENT_IDS: Joi.string().allow("").default(""),
+
+  WEBAUTHN_ENABLED: Joi.boolean().default(false),
+  WEBAUTHN_RP_ID: Joi.string().default("medisense.local"),
+  WEBAUTHN_RP_NAME: Joi.string().default("MediSense"),
+  WEBAUTHN_ORIGINS: Joi.string().default("https://medisense.local"),
+  WEBAUTHN_CHALLENGE_TTL_SECONDS: Joi.number().integer().min(30).default(300),
+  ANDROID_PACKAGE_NAME: Joi.string().default("com.example.medisense_app"),
+  ANDROID_SHA256_CERT_FINGERPRINTS: Joi.string().allow("").default(""),
+  APPLE_APP_IDS: Joi.string().allow("").default(""),
+
   FCM_ENABLED: Joi.boolean().default(false),
   FIREBASE_PROJECT_ID: Joi.string().allow("").optional(),
   FIREBASE_CLIENT_EMAIL: Joi.string().allow("").optional(),

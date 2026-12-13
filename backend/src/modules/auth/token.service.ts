@@ -202,6 +202,7 @@ export function toPublicUser(user: User): {
   role: UserRole;
   timezone: string;
   emailVerified: boolean;
+  hasPassword: boolean;
   createdAt: Date;
   updatedAt: Date;
 } {
@@ -212,6 +213,7 @@ export function toPublicUser(user: User): {
     role: user.role,
     timezone: user.timezone,
     emailVerified: user.emailVerifiedAt !== null,
+    hasPassword: user.passwordHash !== null,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };

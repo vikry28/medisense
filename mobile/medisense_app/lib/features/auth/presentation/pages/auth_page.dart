@@ -140,14 +140,17 @@ class _AuthViewState extends State<_AuthView> {
     context.go('/verify-email?email=${Uri.encodeComponent(email)}');
   }
 
-  String _providerLabel(SocialAuthProvider provider) {
+  Future<void> _handleSocial(SocialAuthProvider provider) async {
     switch (provider) {
       case SocialAuthProvider.google:
-        return 'Google';
+        await context.read<LoginCubit>().submitGoogle();
       case SocialAuthProvider.apple:
-        return 'Apple';
+        _showMessage(
+          'Login Apple belum tersedia pada versi ini.',
+          isError: true,
+        );
       case SocialAuthProvider.biometric:
-        return 'Biometrik';
+        await context.read<LoginCubit>().submitPasskey();
     }
   }
 
@@ -176,7 +179,9 @@ class _AuthViewState extends State<_AuthView> {
           if (state.error != null) {
             _loginSliderKey.currentState?.reset();
             _showMessage(
-              'Kredensial tidak cocok. Silakan coba lagi.',
+              state.method == LoginMethod.password
+                  ? 'Kredensial tidak cocok. Silakan coba lagi.'
+                  : state.error!,
               isError: true,
             );
           }
@@ -373,9 +378,14 @@ class _AuthViewState extends State<_AuthView> {
           ),
           const SizedBox(height: 14),
           SocialAuthButtons(
-            onSelected: (SocialAuthProvider provider) => _showMessage(
-              'Mengalihkan ke verifikasi ${_providerLabel(provider)}...',
-            ),
+            enabled: !state.submitting,
+            busyProvider: switch (state.method) {
+              LoginMethod.google => SocialAuthProvider.google,
+              LoginMethod.passkey => SocialAuthProvider.biometric,
+              _ => null,
+            },
+            onSelected: (SocialAuthProvider provider) =>
+                unawaited(_handleSocial(provider)),
           ),
         ],
       ),

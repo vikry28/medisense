@@ -8,6 +8,7 @@ class User {
     required this.role,
     required this.timezone,
     required this.emailVerified,
+    this.hasPassword = true,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -18,6 +19,7 @@ class User {
   final String role;
   final String timezone;
   final bool emailVerified;
+  final bool hasPassword;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -29,6 +31,7 @@ class User {
       role: asString(json['role']) ?? 'USER',
       timezone: asString(json['timezone']) ?? 'UTC',
       emailVerified: asBool(json['emailVerified']),
+      hasPassword: asBool(json['hasPassword'], fallback: true),
       createdAt: asDate(json['createdAt']) ?? DateTime.now().toUtc(),
       updatedAt: asDate(json['updatedAt']) ?? DateTime.now().toUtc(),
     );
@@ -42,6 +45,7 @@ class User {
       'role': role,
       'timezone': timezone,
       'emailVerified': emailVerified,
+      'hasPassword': hasPassword,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
@@ -60,6 +64,7 @@ class User {
     String? name,
     String? timezone,
     bool? emailVerified,
+    bool? hasPassword,
     DateTime? updatedAt,
   }) {
     return User(
@@ -69,6 +74,7 @@ class User {
       role: role,
       timezone: timezone ?? this.timezone,
       emailVerified: emailVerified ?? this.emailVerified,
+      hasPassword: hasPassword ?? this.hasPassword,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

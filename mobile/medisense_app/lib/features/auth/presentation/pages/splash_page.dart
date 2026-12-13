@@ -151,72 +151,11 @@ class _BrandLogo extends StatelessWidget {
       child: AnimatedBuilder(
         animation: halo,
         builder: (BuildContext context, Widget? child) {
-          final double scale = 0.98 + 0.04 * halo.value;
-          return Stack(
-            alignment: Alignment.center,
-            children: <Widget>[
-              Transform.scale(
-                scale: scale,
-                child: Container(
-                  width: 176,
-                  height: 176,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: <Color>[
-                        const Color(0xFF5EDAC8).withValues(alpha: 0.45),
-                        const Color(0x662475CD),
-                        const Color(0xFFB8D9FF).withValues(alpha: 0.55),
-                      ],
-                    ),
-                    boxShadow: <BoxShadow>[
-                      BoxShadow(
-                        color: const Color(0x335EDAC8),
-                        blurRadius: 40,
-                        spreadRadius: 4,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Container(
-                width: 144,
-                height: 144,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFFFFFFFF),
-                  boxShadow: <BoxShadow>[
-                    BoxShadow(
-                      color: Color(0x14000000),
-                      blurRadius: 12,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFFFFF),
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: const <BoxShadow>[
-                    BoxShadow(
-                      color: Color(0x1A005CAB),
-                      blurRadius: 16,
-                      offset: Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Image.asset(
-                  'assets/image/logo.png',
-                  width: 112,
-                  height: 112,
-                  fit: BoxFit.contain,
-                ),
-              ),
-            ],
+          return Image.asset(
+            'assets/image/logo.png',
+            width: 112,
+            height: 112,
+            fit: BoxFit.contain,
           );
         },
       ),

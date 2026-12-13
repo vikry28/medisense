@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AppTextFieldStyle {
@@ -98,6 +99,11 @@ class AppTextField extends StatefulWidget {
     this.obscureText = false,
     this.showVisibilityToggle = false,
     this.enabled = true,
+    this.readOnly = false,
+    this.onTap,
+    this.inputFormatters,
+    this.maxLength,
+    this.counterText,
     this.autofocus = false,
     this.maxLines = 1,
     this.helperText,
@@ -122,6 +128,11 @@ class AppTextField extends StatefulWidget {
   final bool obscureText;
   final bool showVisibilityToggle;
   final bool enabled;
+  final bool readOnly;
+  final VoidCallback? onTap;
+  final List<TextInputFormatter>? inputFormatters;
+  final int? maxLength;
+  final String? counterText;
   final bool autofocus;
   final int maxLines;
   final String? helperText;
@@ -158,32 +169,33 @@ class AppTextFieldState extends State<AppTextField> {
       builder: (FormFieldState<String> field) {
         final bool hasError = field.hasError;
         final InputDecoration decoration = InputDecoration(
-          filled: style.fillColor != null,
+          filled: style.fillColor != null
+              ? true
+              : theme.inputDecorationTheme.filled,
           fillColor: style.fillColor,
           hoverColor: style.hoverColor,
           hintText: widget.hint,
           hintStyle: style.hintStyle,
+          counterText: widget.counterText,
           contentPadding: style.contentPadding,
           prefixIcon: widget.prefixIcon == null
               ? null
-              : SizedBox(
-                  width: style.iconColumnWidth,
-                  child: Align(
-                    alignment: style.iconColumnWidth == null
-                        ? Alignment.center
-                        : Alignment.centerLeft,
-                    child: Padding(
-                      padding: style.iconColumnWidth == null
-                          ? EdgeInsets.zero
-                          : const EdgeInsets.only(left: 14),
-                      child: Icon(
-                        widget.prefixIcon,
-                        size: 16,
-                        color: iconColor,
-                      ),
-                    ),
-                  ),
-                ),
+              : (style.iconColumnWidth == null
+                    ? Icon(widget.prefixIcon, size: 18, color: iconColor)
+                    : SizedBox(
+                        width: style.iconColumnWidth,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 14),
+                            child: Icon(
+                              widget.prefixIcon,
+                              size: 16,
+                              color: iconColor,
+                            ),
+                          ),
+                        ),
+                      )),
           suffixIcon: widget.showVisibilityToggle
               ? IconButton(
                   tooltip: _visible
@@ -228,6 +240,10 @@ class AppTextFieldState extends State<AppTextField> {
             TextFormField(
               controller: widget.controller,
               enabled: widget.enabled,
+              readOnly: widget.readOnly,
+              onTap: widget.onTap,
+              inputFormatters: widget.inputFormatters,
+              maxLength: widget.maxLength,
               autofocus: widget.autofocus,
               obscureText: _obscured,
               autocorrect: false,

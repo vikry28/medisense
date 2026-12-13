@@ -21,6 +21,26 @@ class AppConfig {
     defaultValue: true,
   );
 
+  /// Web/server OAuth client ID. Android Credential Manager uses it to mint an
+  /// ID token whose audience the backend can verify.
+  static const String googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+    defaultValue: '',
+  );
+
+  /// iOS OAuth client ID. It may also come from GIDClientID in Info.plist.
+  static const String googleIosClientId = String.fromEnvironment(
+    'GOOGLE_IOS_CLIENT_ID',
+    defaultValue: '',
+  );
+
+  static bool get isGoogleConfigured => googleServerClientId.isNotEmpty;
+
+  static const bool passkeysEnabled = bool.fromEnvironment(
+    'PASSKEYS_ENABLED',
+    defaultValue: true,
+  );
+
   static String get apiRoot => '$apiBaseUrl/api/v1';
 
   static bool get isProduction => environmentName == 'production';

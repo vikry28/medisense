@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+		Replace medisense.local with the domain that serves
+		/.well-known/apple-app-site-association. The domain must also be added
+		to the Associated Domains capability for the App ID in the Apple
+		Developer portal.
+	-->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>webcredentials:medisense.local</string>
+	</array>
+</dict>
+</plist>

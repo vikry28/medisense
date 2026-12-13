@@ -281,20 +281,17 @@ class _EditProfileViewState extends State<_EditProfileView> {
                                 helperText: 'Email terhubung dengan akun dan tidak dapat diubah.',
                               ),
                               const SizedBox(height: 16),
-                              GestureDetector(
+                              AppTextField(
+                                controller: _timezoneController,
+                                label: 'Zona waktu',
+                                hint: 'Pilih zona waktu',
+                                prefixIcon: Icons.public,
+                                enabled: !state.saving,
+                                readOnly: true,
                                 onTap: state.saving ? null : _pickTimezone,
-                                child: AbsorbPointer(
-                                  child: AppTextField(
-                                    controller: _timezoneController,
-                                    label: 'Zona waktu',
-                                    hint: 'Pilih zona waktu',
-                                    prefixIcon: Icons.public,
-                                    enabled: !state.saving,
-                                    suffixIcon: Icon(
-                                      Icons.keyboard_arrow_down_rounded,
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
+                                suffixIcon: Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
                             ],

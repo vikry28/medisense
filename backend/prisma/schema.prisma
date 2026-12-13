@@ -40,11 +40,15 @@ enum AlertStatus {
   READ
 }
 
+enum SocialProvider {
+  GOOGLE
+}
+
 model User {
   id              String    @id @default(uuid()) @db.Uuid
   name            String    @db.VarChar(100)
   email           String    @unique @db.VarChar(255)
-  passwordHash    String    @map("password_hash") @db.VarChar(255)
+  passwordHash    String?   @map("password_hash") @db.VarChar(255)
   role            UserRole  @default(USER)
   timezone        String    @default("Asia/Jakarta") @db.VarChar(64)
   emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
@@ -55,6 +59,9 @@ model User {
   emailVerificationCodes EmailVerificationCode[]
   passwordResetCodes     PasswordResetCode[]
   deviceTokens           DeviceToken[]
+  socialIdentities       SocialIdentity[]
+  webAuthnCredentials    WebAuthnCredential[]
+  webAuthnChallenges     WebAuthnChallenge[]
   assignments            DeviceAssignment[]
   alertConfigs           AlertConfig[]
   measurements           Measurement[]
@@ -92,6 +99,56 @@ model PasswordResetCode {
 
   @@index([userId, createdAt(sort: Desc)])
   @@map("password_reset_codes")
+}
+
+model SocialIdentity {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @map("user_id") @db.Uuid
+  provider       SocialProvider
+  providerUserId String         @map("provider_user_id") @db.VarChar(191)
+  email          String?        @db.VarChar(255)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+  @@map("social_identities")
+}
+
+model WebAuthnCredential {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  credentialId String    @unique @map("credential_id") @db.VarChar(255)
+  publicKey    Bytes     @map("public_key")
+  counter      BigInt    @default(0)
+  transports   String[]  @default([])
+  name         String?   @db.VarChar(64)
+  deviceType   String?   @map("device_type") @db.VarChar(32)
+  backedUp     Boolean   @default(false) @map("backed_up")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt   DateTime? @map("last_used_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("webauthn_credentials")
+}
+
+model WebAuthnChallenge {
+  id        String   @id @default(uuid()) @db.Uuid
+  challenge String   @unique @db.VarChar(512)
+  type      String   @db.VarChar(16)
+  userId    String?  @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([userId])
+  @@map("webauthn_challenges")
 }
 
 model DeviceToken {

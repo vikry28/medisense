@@ -76,9 +76,6 @@ class _DevicesPageState extends State<DevicesPage> {
           AppHeaderIconAction(
             icon: Icons.tune_rounded,
             tooltip: 'Pasangkan perangkat',
-            size: 40,
-            iconSize: 18,
-            borderRadius: 999,
             backgroundColor: isDark
                 ? const Color(0xFF1E2D3D)
                 : const Color(0xFF22323A),
@@ -141,13 +138,10 @@ class _DevicesPageState extends State<DevicesPage> {
                       ),
                       onOpenDetail: () =>
                           context.push('/devices/${state.devices[i].id}'),
+                      onConnectNewDevice: () => context.push('/devices/pair'),
                     ),
                     const SizedBox(height: 16),
                   ],
-                  const SizedBox(height: 4),
-                  _ConnectNewDeviceButton(
-                    onTap: () => context.push('/devices/pair'),
-                  ),
                 ],
               ],
             ),
@@ -166,6 +160,7 @@ class _ShowcaseDeviceCard extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     required this.onOpenDetail,
+    required this.onConnectNewDevice,
   });
 
   final Device device;
@@ -174,6 +169,7 @@ class _ShowcaseDeviceCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onSelect;
   final VoidCallback onOpenDetail;
+  final VoidCallback onConnectNewDevice;
 
   @override
   Widget build(BuildContext context) {
@@ -361,6 +357,10 @@ class _ShowcaseDeviceCard extends StatelessWidget {
                   ),
                 ],
               ),
+              if (!device.isOnline) ...<Widget>[
+                const SizedBox(height: 14),
+                _ConnectNewDeviceButton(onTap: onConnectNewDevice),
+              ],
             ],
           ),
         ),

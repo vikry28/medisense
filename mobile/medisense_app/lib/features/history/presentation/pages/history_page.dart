@@ -125,6 +125,10 @@ class _HistoryViewState extends State<_HistoryView>
             tooltip: 'Ganti perangkat',
             iconSize: 18,
             onTap: _openDevicePicker,
+            backgroundColor: brightness == Brightness.dark
+                ? const Color(0xFF1E2D3D)
+                : const Color(0xFF22323A),
+            iconColor: Colors.white,
           ),
           AppHeaderIconAction(
             icon: showingTrends
@@ -132,6 +136,10 @@ class _HistoryViewState extends State<_HistoryView>
                 : Icons.show_chart,
             tooltip: showingTrends ? 'Lihat ECG' : 'Lihat tren',
             iconSize: 18,
+            backgroundColor: brightness == Brightness.dark
+                ? const Color(0xFF1E2D3D)
+                : const Color(0xFF22323A),
+            iconColor: Colors.white,
             onTap: _switchTab,
           ),
         ],

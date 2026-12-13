@@ -37,6 +37,9 @@ All endpoints except the following require a Bearer access token:
 
 - `POST /auth/register`
 - `POST /auth/login`
+- `POST /auth/google`
+- `POST /auth/passkeys/login/options`
+- `POST /auth/passkeys/login/verify`
 - `POST /auth/verify-email`
 - `POST /auth/resend-verification`
 - `POST /auth/refresh`
@@ -184,6 +187,11 @@ Rate limits are per client IP per minute.
 | Global default | 100 requests/min |
 | `POST /auth/register` | 5 requests/min |
 | `POST /auth/login` | 10 requests/min |
+| `POST /auth/google` | 10 requests/min |
+| `POST /auth/passkeys/register/options` | 10 requests/min |
+| `POST /auth/passkeys/register/verify` | 10 requests/min |
+| `POST /auth/passkeys/login/options` | 20 requests/min |
+| `POST /auth/passkeys/login/verify` | 20 requests/min |
 | `POST /auth/verify-email` | 10 requests/min |
 | `POST /auth/resend-verification` | 3 requests/min |
 | `POST /auth/refresh` | 30 requests/min |
@@ -301,6 +309,56 @@ Errors:
   ```
 
 - `429 RATE_LIMITED`
+
+Accounts created through Google or a passkey have no password hash. Password
+login for those accounts returns `401 AUTH_INVALID_CREDENTIALS` until a
+password is set through the reset flow.
+
+### 2.2a Google sign-in
+
+```http
+POST /api/v1/auth/google
+Content-Type: application/json
+
+{ "idToken": "<Google ID token from Credential Manager or the iOS SDK>" }
+```
+
+The server verifies the token against `GOOGLE_CLIENT_IDS` (comma-separated web
+and iOS OAuth clients) and requires a verified Google email. It then:
+
+1. Looks up a stored `GOOGLE` social identity.
+2. Otherwise links the identity to the existing account with the same email and
+   marks that email verified.
+3. Otherwise creates a passwordless account with the Google name and email.
+
+Response `200 OK`: `{ data: { user, tokens } }`, with `user.emailVerified: true`
+and `user.hasPassword: false` for new social accounts. Account linking never
+reveals whether the email existed before.
+
+Errors: `401 AUTH_GOOGLE_TOKEN_INVALID`, `503 AUTH_GOOGLE_NOT_CONFIGURED`,
+`429 RATE_LIMITED`.
+
+### 2.2b Passkey sign-in and enrollment
+
+Passkeys use the WebAuthn endpoints below. Challenges are single-use, stored in
+PostgreSQL, and expire after `WEBAUTHN_CHALLENGE_TTL_SECONDS`.
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| POST | `/auth/passkeys/register/options` | Bearer | Create creation options for the signed-in user |
+| POST | `/auth/passkeys/register/verify` | Bearer | Verify the attestation and store the credential |
+| POST | `/auth/passkeys/login/options` | Public | Create a discoverable-credential request |
+| POST | `/auth/passkeys/login/verify` | Public | Verify the assertion and issue tokens |
+
+Registration request body: `{ "response": <RegistrationResponseJSON>,
+"name": "<optional label>" }`. Login request body:
+`{ "response": <AuthenticationResponseJSON> }`.
+
+`expectedOrigin` is validated against `WEBAUTHN_ORIGINS`. Android Credential
+Manager assertions may use an `android:apk-key-hash:<base64url-sha256>` origin,
+so add every origin (including the HTTPS origin and the Android APK hash origin)
+to that comma-separated value. `WEBAUTHN_ENABLED=false` returns
+`503 AUTH_PASSKEY_NOT_CONFIGURED`.
 
 ### 2.3 Verify email
 

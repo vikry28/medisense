@@ -5,12 +5,16 @@ import '../../../core/network/session_manager.dart';
 import '../../../core/storage/cache_store.dart';
 import '../../../core/utils/json_utils.dart';
 import '../domain/auth_repository.dart';
+import 'google_auth_service.dart';
+import 'passkey_service.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl({
     required this._api,
     required this._session,
     required this._cache,
+    required this._googleAuth,
+    required this._passkeys,
   });
 
   static const String _userKey = 'auth.user';
@@ -18,6 +22,8 @@ class AuthRepositoryImpl implements AuthRepository {
   final ApiClient _api;
   final SessionManager _session;
   final CacheStore _cache;
+  final GoogleAuthService _googleAuth;
+  final PasskeyService _passkeys;
 
   @override
   Stream<void> get onSessionExpired => _session.onSessionExpired;
@@ -92,6 +98,61 @@ class AuthRepositoryImpl implements AuthRepository {
       body: <String, dynamic>{'email': email.trim(), 'password': password},
     );
     return _persistSession(result.data);
+  }
+
+  @override
+  Future<User> signInWithGoogle() async {
+    final String? idToken = await _googleAuth.getIdToken();
+    if (idToken == null || idToken.isEmpty) {
+      throw const AppException(
+        message: 'Google tidak mengembalikan ID token. Coba lagi.',
+        code: 'AUTH_GOOGLE_FAILED',
+      );
+    }
+
+    final result = await _api.post(
+      '/auth/google',
+      body: <String, dynamic>{'idToken': idToken},
+    );
+    return _persistSession(result.data);
+  }
+
+  @override
+  Future<User> signInWithPasskey() async {
+    final optionsResult = await _api.post('/auth/passkeys/login/options');
+    final Map<String, dynamic> options = asJsonMap(
+      asJsonMap(optionsResult.data)['options'],
+    );
+    final Map<String, dynamic> assertion = await _passkeys.authenticate(
+      options,
+    );
+
+    final result = await _api.post(
+      '/auth/passkeys/login/verify',
+      body: <String, dynamic>{'response': assertion},
+    );
+    return _persistSession(result.data);
+  }
+
+  @override
+  Future<bool> isPasskeyAvailable() => _passkeys.isAvailable();
+
+  @override
+  Future<bool> registerPasskey({String? name}) async {
+    final optionsResult = await _api.post('/auth/passkeys/register/options');
+    final Map<String, dynamic> options = asJsonMap(
+      asJsonMap(optionsResult.data)['options'],
+    );
+    final Map<String, dynamic> attestation = await _passkeys.register(options);
+
+    await _api.post(
+      '/auth/passkeys/register/verify',
+      body: <String, dynamic>{
+        'response': attestation,
+        if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+      },
+    );
+    return true;
   }
 
   @override

@@ -79,6 +79,9 @@ demo user. `ESP32-002` is unpaired with pairing code `123456`.
 
 - Email/password auth with Argon2id, JWT access tokens and rotating refresh
   token families
+- Google sign-in verified server-side and passwordless passkey/biometric sign-in
+  through Android Credential Manager and iOS AuthenticationServices
+- Digital Asset Links and Apple association files served from the API host
 - Email verification with expiring 6-digit OTP codes (Mailpit/SMTP in development)
 - User profile and password management
 - Device pairing, pairing-code regeneration, rename and unpair
@@ -92,10 +95,12 @@ demo user. `ESP32-002` is unpaired with pairing code `123456`.
 - Flutter app with auth, device pairing, live monitor, ECG, history, alerts and
   profile (BLoC/Cubit, Android + iOS)
 - Client-side FCM handling for foreground notifications and notification taps
+- Server-side FCM push delivery for new alerts
+- MQTT device simulator for live telemetry, ECG and alerts
 - ESP32 firmware (PlatformIO + Arduino) for MAX30102, MAX30205 and AD8232
 - PostgreSQL schema, migrations, seed and Docker Compose stack
 - Health probes, structured logging, rate limiting and Swagger
 - Unit tests plus PostgreSQL-backed API e2e tests, run in GitHub Actions
 
-Not implemented in this milestone: server-side push delivery, PDF export,
-caregiver/admin workflows and the MQTT simulator application.
+Not implemented in this milestone: Apple sign-in, PDF export, caregiver/admin
+workflows and clinical ECG analysis.

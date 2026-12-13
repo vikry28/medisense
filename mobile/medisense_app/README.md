@@ -27,6 +27,9 @@ environment files are bundled with the app.
 | `WS_BASE_URL` | `http://10.0.2.2:3000/realtime` | Socket.IO namespace URL |
 | `APP_ENV` | `development` | Environment label |
 | `FIREBASE_ENABLED` | `true` | Set to `false` to skip Firebase bootstrap |
+| `GOOGLE_SERVER_CLIENT_ID` | empty | Web/server OAuth client ID used by Android Credential Manager and the backend audience check |
+| `GOOGLE_IOS_CLIENT_ID` | empty | iOS OAuth client ID; keep `GIDClientID` in `Info.plist` in sync |
+| `PASSKEYS_ENABLED` | `true` | Set to `false` to hide passkey/biometric sign-in calls |
 
 `10.0.2.2` is the Android emulator alias for the host machine. For a physical
 device, use the LAN address of the host, for example:
@@ -34,7 +37,9 @@ device, use the LAN address of the host, for example:
 ```bash
 flutter run \
   --dart-define=API_BASE_URL=http://192.168.1.20:3000 \
-  --dart-define=WS_BASE_URL=http://192.168.1.20:3000/realtime
+  --dart-define=WS_BASE_URL=http://192.168.1.20:3000/realtime \
+  --dart-define=GOOGLE_SERVER_CLIENT_ID=1234567890-abc.apps.googleusercontent.com \
+  --dart-define=GOOGLE_IOS_CLIENT_ID=1234567890-ios.apps.googleusercontent.com
 ```
 
 Development HTTP traffic is allowed by the debug Android manifest. Release
@@ -63,6 +68,41 @@ registers it with the backend (`POST /notifications/device-tokens`) after sign
 in and removes it on sign out, so the server can send FCM alerts when
 `FCM_ENABLED=true`. Alerts still arrive over the live socket in the foreground.
 
+## Google and passkey sign-in
+
+Google sign-in uses `google_sign_in` 7.x. On Android it runs through Credential
+Manager; on iOS it uses the native Google Sign-In SDK. The app requests a Google
+ID token and exchanges it with `POST /auth/google`; the backend verifies the
+audience and issues the normal MediSense token pair.
+
+Passkey and biometric sign-in use the `passkeys` plugin. Android Credential
+Manager and iOS AuthenticationServices show the platform prompt, so the app
+never stores a refresh token behind a local biometric check. Passkeys can be
+enrolled from **Profil → Login biometrik** after signing in, and are then
+available from the **Biometrik** button on the sign-in screen.
+
+Both flows require platform configuration outside the repository:
+
+- **Android:** add the SHA-256 fingerprint of every signing certificate used by
+  the app to `ANDROID_SHA256_CERT_FINGERPRINTS` on the backend, for example
+  `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey
+  -storepass android -keypass android`. The backend publishes
+  `/.well-known/assetlinks.json` for `ANDROID_PACKAGE_NAME`.
+- **Google Cloud:** register the Android package/SHA and the iOS bundle ID, and
+  put the web/server client ID in `GOOGLE_SERVER_CLIENT_ID` and in the
+  backend's `GOOGLE_CLIENT_IDS`.
+- **iOS:** set `GOOGLE_IOS_CLIENT_ID`, `GOOGLE_SERVER_CLIENT_ID` and
+  `REVERSED_GOOGLE_CLIENT_ID` build settings (or replace the placeholders in
+  `Info.plist`). Replace `webcredentials:medisense.local` in
+  `ios/Runner/Runner.entitlements` with the real RP domain and add the
+  Associated Domains capability to the App ID.
+- **Passkeys:** set `WEBAUTHN_ENABLED=true`, `WEBAUTHN_RP_ID` and
+  `WEBAUTHN_ORIGINS` on the backend. The RP domain must serve both well-known
+  association files over HTTPS.
+
+When these values are missing the app keeps working with email/password; the
+social buttons report that the provider is not configured.
+
 ## Logging and permissions
 
 `AppLogger` is the single logging entry point. Development builds print
@@ -79,6 +119,8 @@ permission, the card opens system settings instead of prompting again.
 ## Features
 
 - Email/password registration, email verification, sign-in and session restore
+- Google sign-in through Credential Manager / Google Sign-In SDK
+- Passkey and biometric sign-in with enrollment from the profile
 - Rotating refresh tokens stored in secure storage, with a single-flight refresh
 - Device list, pairing, rename, unpair and pairing-code display
 - Live dashboard with heart rate, SpO2, temperature, signal quality, connection
@@ -152,5 +194,8 @@ flutter build appbundle --release
 - The backend FCM sender requires `FCM_ENABLED=true` plus Firebase service
   account credentials; without them alerts are WebSocket-only.
 - iOS push cannot be validated without an Apple developer setup.
+- Google and passkey flows need real OAuth clients, a signing fingerprint, an
+  HTTPS RP domain and the platform association files before they can be tested
+  on a physical device. Apple sign-in is not implemented in this milestone.
 - The ECG trace shows raw ADC values, not a clinically calibrated signal.
 - PDF export and caregiver/admin workflows are out of scope for this milestone.

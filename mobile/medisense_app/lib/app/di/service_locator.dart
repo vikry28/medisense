@@ -21,6 +21,8 @@ import '../../features/alerts/domain/alerts_repository.dart';
 import '../../features/alerts/presentation/cubit/alert_config_cubit.dart';
 import '../../features/alerts/presentation/cubit/alerts_cubit.dart';
 import '../../features/auth/data/auth_repository_impl.dart';
+import '../../features/auth/data/google_auth_service.dart';
+import '../../features/auth/data/passkey_service.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_event.dart';
@@ -84,6 +86,8 @@ Future<void> configureDependencies() async {
     api: apiClient,
     session: sessionManager,
     cache: cacheStore,
+    googleAuth: GoogleAuthService(),
+    passkeys: PasskeyService(),
   );
   final AuthBloc authBloc = AuthBloc(authRepository);
   getIt.registerSingleton<AuthBloc>(authBloc);

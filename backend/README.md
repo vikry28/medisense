@@ -161,6 +161,15 @@ See `.env.example`. Important values:
 | `EMAIL_OTP_TTL_MINUTES` | `10` | Verification code lifetime |
 | `EMAIL_OTP_MAX_ATTEMPTS` | `5` | Failed attempts before a code is locked |
 | `EMAIL_OTP_RESEND_COOLDOWN_SECONDS` | `60` | Minimum wait between resends |
+| `GOOGLE_CLIENT_IDS` | empty | Comma-separated web/iOS OAuth client IDs accepted by `POST /auth/google`; empty disables Google sign-in |
+| `WEBAUTHN_ENABLED` | `false` | Enable passkey registration and login |
+| `WEBAUTHN_RP_ID` | `medisense.local` | WebAuthn relying-party ID (the domain that serves the asset links) |
+| `WEBAUTHN_RP_NAME` | `MediSense` | Human-readable relying-party name |
+| `WEBAUTHN_ORIGINS` | `https://medisense.local` | Comma-separated expected origins, including `android:apk-key-hash:<hash>` when needed |
+| `WEBAUTHN_CHALLENGE_TTL_SECONDS` | `300` | Single-use challenge lifetime |
+| `ANDROID_PACKAGE_NAME` | `com.example.medisense_app` | Package name published in `/.well-known/assetlinks.json` |
+| `ANDROID_SHA256_CERT_FINGERPRINTS` | empty | Comma-separated SHA-256 signing fingerprints for Digital Asset Links |
+| `APPLE_APP_IDS` | empty | Comma-separated `TEAMID.bundleId` values published in the Apple association file |
 | `MAIL_TRANSPORT` | `console` | `console` logs the OTP; `smtp` sends email |
 | `SMTP_HOST` / `SMTP_PORT` | `localhost` / `1025` | SMTP server (Mailpit in Compose) |
 | `SMTP_SECURE` | `false` | Use TLS for SMTP |
@@ -189,6 +198,11 @@ Base path: `/api/v1`. Success responses use `{ "data": ..., "meta": ... }`; erro
 | POST | `/auth/verify-email` | Verify with `{ email, otp }` and receive tokens |
 | POST | `/auth/resend-verification` | Send a new OTP after the cooldown |
 | POST | `/auth/login` | Email + password login (403 until verified) |
+| POST | `/auth/google` | Exchange a verified Google ID token for tokens |
+| POST | `/auth/passkeys/register/options` | Create WebAuthn registration options (Bearer) |
+| POST | `/auth/passkeys/register/verify` | Verify and store a passkey (Bearer) |
+| POST | `/auth/passkeys/login/options` | Create a WebAuthn authentication request |
+| POST | `/auth/passkeys/login/verify` | Verify a passkey assertion and issue tokens |
 | POST | `/auth/refresh` | Rotate refresh token |
 | POST | `/auth/logout` | Revoke one refresh token |
 | POST | `/auth/logout-all` | Revoke every session for the current user |
@@ -559,6 +573,16 @@ device disconnected alert deduplication path.
 - Email verification codes are stored as HMAC-SHA256 hashes (peppered), expire
   after 10 minutes, lock after 5 failed attempts and are compared in constant
   time. Resend responses are generic to prevent account enumeration.
+- Google ID tokens are verified server-side against the configured OAuth client
+  IDs; a verified Google email marks the local email verified and links the
+  provider identity without revealing whether the account already existed.
+- WebAuthn challenges are random, single-use, user-bound for registration, and
+  stored server-side with a short TTL. Sign counters are updated on every
+  successful assertion.
+- `/.well-known/assetlinks.json` and
+  `/.well-known/apple-app-site-association` are served from the API host. They
+  must be reachable over HTTPS on the RP domain for Android Credential Manager
+  and iOS associated domains to accept the app.
 
 Before production: change all development secrets, replace the generated MQTT
 CA/certificates and remove the plaintext listener, run multiple instances behind

@@ -75,7 +75,7 @@ void main() {
         deviceCode: 'ESP32-003',
         name: 'Pulse Pro Mini',
         type: 'ESP32',
-        status: DeviceStatus.online,
+        status: DeviceStatus.offline,
         lastSeenAt: now,
         createdAt: now,
         updatedAt: now,
@@ -150,6 +150,7 @@ void main() {
     expect(find.text('My Devices'), findsOneWidget);
     expect(find.text('Index Scale Pro'), findsOneWidget);
     expect(find.text('Pulse Pro Mini'), findsOneWidget);
+    // Only shown inside the offline device card (Pulse Pro Mini), not the online one.
     expect(find.text('Connect New Device'), findsOneWidget);
     expect(find.text('Oxygen'), findsNWidgets(2));
     expect(find.text('Pulse'), findsNWidgets(2));

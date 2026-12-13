@@ -268,62 +268,23 @@ class _PairDeviceViewState extends State<_PairDeviceView> {
                         ),
                         if (_requiresPairingCode) ...<Widget>[
                           const SizedBox(height: 4),
-                          TextFormField(
+                          AppTextField(
                             controller: _pairingCode,
                             enabled: !busy,
+                            label: 'Kode pemasangan',
+                            hint: '6 digit kode pemasangan',
+                            prefixIcon: Icons.pin_outlined,
                             keyboardType: TextInputType.number,
                             textInputAction: TextInputAction.done,
                             inputFormatters: <TextInputFormatter>[
                               FilteringTextInputFormatter.digitsOnly,
                             ],
                             maxLength: 6,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 2,
-                            ),
+                            counterText: '',
                             validator: (String? value) =>
                                 validatePairingCode(value, required: true),
                             onFieldSubmitted: (_) => _submit(),
-                            decoration: InputDecoration(
-                              filled: true,
-                              fillColor: Colors.white.withValues(alpha: 0.08),
-                              labelText: 'Kode pemasangan',
-                              labelStyle: const TextStyle(
-                                color: Color(0xFFCBD5E1),
-                                fontSize: 12,
-                              ),
-                              counterText: '',
-                              prefixIcon: const Icon(
-                                Icons.pin_outlined,
-                                color: Color(0xFF94A3B8),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.16),
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFF5EEAD4),
-                                ),
-                              ),
-                              errorBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFFFB7185),
-                                ),
-                              ),
-                              focusedErrorBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFFFB7185),
-                                ),
-                              ),
-                            ),
+                            style: darkCardFieldStyle,
                           ),
                         ],
                         const SizedBox(height: 18),

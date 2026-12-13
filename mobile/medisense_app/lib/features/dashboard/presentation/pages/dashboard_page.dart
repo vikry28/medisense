@@ -77,6 +77,9 @@ class _DashboardViewState extends State<_DashboardView> {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Brightness brightness = theme.brightness;
+    final bool isDark = brightness == Brightness.dark;
     return BlocListener<DevicesCubit, DevicesState>(
       listenWhen: (DevicesState previous, DevicesState current) {
         return previous.selectedDeviceId != current.selectedDeviceId;
@@ -140,12 +143,20 @@ class _DashboardViewState extends State<_DashboardView> {
                                 icon: Icons.search,
                                 onTap: () => context.push('/search'),
                                 tooltip: 'Pencarian',
+                                backgroundColor: isDark
+                                    ? const Color(0xFF1E2D3D)
+                                    : const Color(0xFF22323A),
+                                iconColor: Colors.white,
                               ),
                               AppHeaderIconAction(
                                 icon: Icons.notifications_outlined,
                                 onTap: () => context.push('/alerts'),
                                 tooltip: 'Notifikasi kesehatan',
                                 showDot: alerts.unreadCount > 0,
+                                backgroundColor: isDark
+                                    ? const Color(0xFF1E2D3D)
+                                    : const Color(0xFF22323A),
+                                iconColor: Colors.white,
                               ),
                             ],
                           ),

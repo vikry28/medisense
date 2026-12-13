@@ -5,9 +5,12 @@ import '../../../../core/logging/app_exception.dart';
 import '../../../../core/models/user.dart';
 import '../../domain/auth_repository.dart';
 
+enum LoginMethod { password, google, passkey }
+
 class LoginState extends Equatable {
   const LoginState({
     this.submitting = false,
+    this.method,
     this.error,
     this.needsVerificationEmail,
     this.resendAfterSeconds = 60,
@@ -15,6 +18,7 @@ class LoginState extends Equatable {
   });
 
   final bool submitting;
+  final LoginMethod? method;
   final String? error;
   final String? needsVerificationEmail;
   final int resendAfterSeconds;
@@ -25,6 +29,7 @@ class LoginState extends Equatable {
   @override
   List<Object?> get props => <Object?>[
     submitting,
+    method,
     error,
     needsVerificationEmail,
     resendAfterSeconds,
@@ -37,30 +42,90 @@ class LoginCubit extends Cubit<LoginState> {
 
   final AuthRepository _repository;
 
-  Future<void> submit({required String email, required String password}) async {
+  Future<void> submit({required String email, required String password}) {
+    return _run(
+      LoginMethod.password,
+      () => _repository.login(email: email, password: password),
+      email: email,
+    );
+  }
+
+  Future<void> submitGoogle() {
+    return _run(LoginMethod.google, _repository.signInWithGoogle);
+  }
+
+  Future<void> submitPasskey() {
+    return _run(LoginMethod.passkey, _repository.signInWithPasskey);
+  }
+
+  Future<void> _run(
+    LoginMethod method,
+    Future<User> Function() action, {
+    String? email,
+  }) async {
     if (state.submitting) return;
-    emit(const LoginState(submitting: true));
+    emit(LoginState(submitting: true, method: method));
 
     try {
-      final user = await _repository.login(email: email, password: password);
-      emit(LoginState(user: user));
+      final User user = await action();
+      emit(LoginState(user: user, method: method));
     } on AppException catch (error) {
-      if (error.isEmailNotVerified) {
+      if (method == LoginMethod.password && error.isEmailNotVerified) {
         emit(
           LoginState(
+            method: method,
             error: error.userMessage,
-            needsVerificationEmail: error.email ?? email.trim(),
+            needsVerificationEmail: error.email ?? email?.trim(),
             resendAfterSeconds: error.resendAfterSeconds ?? 60,
           ),
         );
-      } else {
-        emit(LoginState(error: error.userMessage));
+        return;
       }
+
+      final String? message = _messageFor(error, method);
+      emit(LoginState(method: method, error: message));
+    }
+  }
+
+  String? _messageFor(AppException error, LoginMethod method) {
+    if (method == LoginMethod.password) {
+      return error.userMessage;
+    }
+
+    switch (error.code) {
+      case 'AUTH_GOOGLE_CANCELLED':
+      case 'AUTH_PASSKEY_CANCELLED':
+        return null;
+      case 'AUTH_GOOGLE_NOT_CONFIGURED':
+        return 'Login Google belum dikonfigurasi pada aplikasi ini.';
+      case 'AUTH_GOOGLE_TOKEN_INVALID':
+        return 'Verifikasi Google gagal. Silakan coba lagi.';
+      case 'AUTH_GOOGLE_FAILED':
+        return error.message.isNotEmpty
+            ? error.message
+            : 'Login Google gagal. Coba lagi.';
+      case 'AUTH_PASSKEY_NOT_CONFIGURED':
+        return 'Login biometrik belum dikonfigurasi di server.';
+      case 'AUTH_PASSKEY_FAILED':
+      case 'AUTH_PASSKEY_TIMEOUT':
+      case 'AUTH_PASSKEY_UNAVAILABLE':
+      case 'AUTH_PASSKEY_NO_CREDENTIAL':
+      case 'AUTH_PASSKEY_ALREADY_REGISTERED':
+        return error.message.isNotEmpty
+            ? error.message
+            : 'Login biometrik gagal. Coba lagi.';
+      default:
+        return error.message.isNotEmpty ? error.message : error.userMessage;
     }
   }
 
   void clearError() {
     if (state.error == null) return;
-    emit(LoginState(needsVerificationEmail: state.needsVerificationEmail));
+    emit(
+      LoginState(
+        method: state.method,
+        needsVerificationEmail: state.needsVerificationEmail,
+      ),
+    );
   }
 }

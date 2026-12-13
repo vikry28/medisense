@@ -120,14 +120,6 @@ GoRouter buildAppRouter({
                 name: 'dashboard',
                 builder: (BuildContext context, GoRouterState state) =>
                     const DashboardPage(),
-                routes: <RouteBase>[
-                  GoRoute(
-                    path: 'telemetry',
-                    name: 'live-telemetry',
-                    builder: (BuildContext context, GoRouterState state) =>
-                        const LiveTelemetryPage(),
-                  ),
-                ],
               ),
             ],
           ),
@@ -138,22 +130,6 @@ GoRouter buildAppRouter({
                 name: 'devices',
                 builder: (BuildContext context, GoRouterState state) =>
                     const DevicesPage(),
-                routes: <RouteBase>[
-                  GoRoute(
-                    path: 'pair',
-                    name: 'device-pair',
-                    builder: (BuildContext context, GoRouterState state) =>
-                        const PairDevicePage(),
-                  ),
-                  GoRoute(
-                    path: ':id',
-                    name: 'device-detail',
-                    builder: (BuildContext context, GoRouterState state) =>
-                        DeviceDetailPage(
-                          deviceId: state.pathParameters['id'] ?? '',
-                        ),
-                  ),
-                ],
               ),
             ],
           ),
@@ -181,6 +157,24 @@ GoRouter buildAppRouter({
         ],
       ),
 
+      GoRoute(
+        path: '/dashboard/telemetry',
+        name: 'live-telemetry',
+        builder: (BuildContext context, GoRouterState state) =>
+            const LiveTelemetryPage(),
+      ),
+      GoRoute(
+        path: '/devices/pair',
+        name: 'device-pair',
+        builder: (BuildContext context, GoRouterState state) =>
+            const PairDevicePage(),
+      ),
+      GoRoute(
+        path: '/devices/:id',
+        name: 'device-detail',
+        builder: (BuildContext context, GoRouterState state) =>
+            DeviceDetailPage(deviceId: state.pathParameters['id'] ?? ''),
+      ),
       GoRoute(
         path: '/search',
         name: 'search',

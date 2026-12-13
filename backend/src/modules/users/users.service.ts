@@ -42,6 +42,13 @@ export class UsersService {
 
   async changePassword(id: string, dto: ChangePasswordDto): Promise<void> {
     const user = await this.findById(id);
+    if (!user.passwordHash) {
+      throw AppException.badRequest(
+        ERROR_CODES.PASSWORD_NOT_SET,
+        "This account signs in with Google or a passkey and does not have a password yet. Use password reset to set one.",
+      );
+    }
+
     const valid = await verifyPassword(user.passwordHash, dto.currentPassword);
     if (!valid) {
       throw AppException.unauthorized(

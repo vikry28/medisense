@@ -34,6 +34,14 @@ abstract class AuthRepository {
 
   Future<User> login({required String email, required String password});
 
+  Future<User> signInWithGoogle();
+
+  Future<User> signInWithPasskey();
+
+  Future<bool> isPasskeyAvailable();
+
+  Future<bool> registerPasskey({String? name});
+
   Future<User> fetchProfile();
 
   Future<void> logout();

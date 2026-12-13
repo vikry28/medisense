@@ -14,8 +14,13 @@ import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { AuthenticatedUser } from "../../common/types/authenticated-user";
 import { AuthService } from "./auth.service";
 import { ForgotPasswordDto } from "./dto/forgot-password.dto";
+import { GoogleLoginDto } from "./dto/google-login.dto";
 import { LoginDto } from "./dto/login.dto";
 import { LogoutDto } from "./dto/logout.dto";
+import {
+  PasskeyLoginVerifyDto,
+  PasskeyRegisterVerifyDto,
+} from "./dto/passkey.dto";
 import { RefreshTokenDto } from "./dto/refresh-token.dto";
 import { RegisterDto } from "./dto/register.dto";
 import { ResendVerificationDto } from "./dto/resend-verification.dto";
@@ -42,6 +47,63 @@ export class AuthController {
   @ApiOperation({ summary: "Log in with email and password" })
   async login(@Body() dto: LoginDto, @Req() request: Request) {
     return { data: await this.authService.login(dto, requestMeta(request)) };
+  }
+
+  @Public()
+  @Post("google")
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: "Log in with a Google ID token" })
+  async google(@Body() dto: GoogleLoginDto, @Req() request: Request) {
+    return {
+      data: await this.authService.googleLogin(dto, requestMeta(request)),
+    };
+  }
+
+  @Post("passkeys/register/options")
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: "Create WebAuthn registration options" })
+  async passkeyRegisterOptions(@CurrentUser() user: AuthenticatedUser) {
+    return {
+      data: await this.authService.startPasskeyRegistration(user.id),
+    };
+  }
+
+  @Post("passkeys/register/verify")
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: "Store a newly registered passkey" })
+  async passkeyRegisterVerify(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: PasskeyRegisterVerifyDto,
+  ) {
+    return {
+      data: await this.authService.finishPasskeyRegistration(user.id, dto),
+    };
+  }
+
+  @Public()
+  @Post("passkeys/login/options")
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({ summary: "Create WebAuthn authentication options" })
+  async passkeyLoginOptions() {
+    return { data: await this.authService.startPasskeyLogin() };
+  }
+
+  @Public()
+  @Post("passkeys/login/verify")
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({ summary: "Log in with a passkey assertion" })
+  async passkeyLoginVerify(
+    @Body() dto: PasskeyLoginVerifyDto,
+    @Req() request: Request,
+  ) {
+    return {
+      data: await this.authService.passkeyLogin(dto, requestMeta(request)),
+    };
   }
 
   @Public()

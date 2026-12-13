@@ -7,6 +7,8 @@ import { UsersModule } from "../users/users.module";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import { EmailVerificationService } from "./email-verification.service";
+import { GoogleAuthService } from "./google-auth.service";
+import { PasskeyService } from "./passkey.service";
 import { PasswordResetService } from "./password-reset.service";
 import { TokenService } from "./token.service";
 
@@ -38,12 +40,16 @@ import { TokenService } from "./token.service";
     TokenService,
     EmailVerificationService,
     PasswordResetService,
+    GoogleAuthService,
+    PasskeyService,
   ],
   exports: [
     AuthService,
     TokenService,
     EmailVerificationService,
     PasswordResetService,
+    GoogleAuthService,
+    PasskeyService,
     JwtModule,
   ],
 })
