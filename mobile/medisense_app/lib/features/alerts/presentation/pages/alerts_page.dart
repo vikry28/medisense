@@ -161,4 +161,3 @@ class _AlertsPageState extends State<AlertsPage> {
     );
   }
 }
-

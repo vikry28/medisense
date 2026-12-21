@@ -154,4 +154,3 @@ class _AlertConfigViewState extends State<_AlertConfigView> {
     );
   }
 }
-

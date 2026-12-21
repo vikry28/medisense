@@ -162,9 +162,7 @@ class LiveTelemetryCubit extends Cubit<LiveTelemetryState> {
     }
 
     await _load(deviceId, generation);
-    if (_deviceId != deviceId ||
-        generation != _loadGeneration ||
-        isClosed) {
+    if (_deviceId != deviceId || generation != _loadGeneration || isClosed) {
       return;
     }
     await _subscribeRealtime(deviceId);
@@ -179,9 +177,7 @@ class LiveTelemetryCubit extends Cubit<LiveTelemetryState> {
       state.copyWith(status: LiveTelemetryStatus.loading, clearError: true),
     );
     await _load(deviceId, generation);
-    if (_deviceId != deviceId ||
-        generation != _loadGeneration ||
-        isClosed) {
+    if (_deviceId != deviceId || generation != _loadGeneration || isClosed) {
       return;
     }
     await _subscribeRealtime(deviceId);

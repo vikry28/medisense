@@ -57,8 +57,7 @@ class GoogleAuthService {
         );
       }
       throw const AppException(
-        message:
-            'Login Google gagal. Periksa konfigurasi OAuth dan coba lagi.',
+        message: 'Login Google gagal. Periksa konfigurasi OAuth dan coba lagi.',
         code: 'AUTH_GOOGLE_FAILED',
       );
     }

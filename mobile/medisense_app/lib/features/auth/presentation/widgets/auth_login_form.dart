@@ -35,7 +35,6 @@ class AuthLoginForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     return Form(
       key: formKey,
       child: Column(
@@ -86,8 +85,7 @@ class AuthLoginForm extends StatelessWidget {
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       onChanged: state.submitting
                           ? null
-                          : (bool? value) =>
-                                onRememberChanged(value ?? false),
+                          : (bool? value) => onRememberChanged(value ?? false),
                     ),
                   ),
                   const SizedBox(width: 6),

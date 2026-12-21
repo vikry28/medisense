@@ -50,9 +50,7 @@ class AiAssistantResultSection extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.danger.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: AppColors.danger.withValues(alpha: 0.3),
-          ),
+          border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
         ),
         child: Text(
           error!,

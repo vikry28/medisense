@@ -33,8 +33,7 @@ class ChangePasswordForm extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         children: <Widget>[
           const InlineNotice(
-            message:
-                'Mengubah kata sandi akan mengeluarkan semua sesi, termasuk perangkat ini.',
+            message: 'Mengubah kata sandi akan mengeluarkan semua sesi, termasuk perangkat ini.',
             tone: NoticeTone.info,
             icon: Icons.lock_reset,
           ),

@@ -44,13 +44,14 @@ class PasskeyService {
     });
   }
 
-  Future<Map<String, dynamic>> authenticate(Map<String, dynamic> options) async {
+  Future<Map<String, dynamic>> authenticate(
+    Map<String, dynamic> options,
+  ) async {
     return _run(() async {
       final AuthenticateRequestType request =
           AuthenticateRequestType.fromJsonString(jsonEncode(options));
-      final AuthenticateResponseType response = await _authenticator.authenticate(
-        request,
-      );
+      final AuthenticateResponseType response = await _authenticator
+          .authenticate(request);
       return response.toJson();
     });
   }
@@ -75,8 +76,7 @@ class PasskeyService {
       );
     } on NoCredentialsAvailableException {
       throw const AppException(
-        message:
-            'Belum ada biometrik tersimpan. Aktifkan biometrik dari menu Profil setelah masuk.',
+        message: 'Belum ada biometrik tersimpan. Aktifkan biometrik dari menu Profil setelah masuk.',
         code: 'AUTH_PASSKEY_NO_CREDENTIAL',
       );
     } on ExcludeCredentialsCanNotBeRegisteredException {
@@ -86,20 +86,17 @@ class PasskeyService {
       );
     } on MissingGoogleSignInException {
       throw const AppException(
-        message:
-            'Masuk ke akun Google di perangkat ini terlebih dahulu untuk memakai biometrik.',
+        message: 'Masuk ke akun Google di perangkat ini terlebih dahulu untuk memakai biometrik.',
         code: 'AUTH_PASSKEY_UNAVAILABLE',
       );
     } on SyncAccountNotAvailableException {
       throw const AppException(
-        message:
-            'Akun sinkronisasi perangkat tidak tersedia. Coba lagi setelah masuk ke akun Google.',
+        message: 'Akun sinkronisasi perangkat tidak tersedia. Coba lagi setelah masuk ke akun Google.',
         code: 'AUTH_PASSKEY_UNAVAILABLE',
       );
     } on DomainNotAssociatedException {
       throw const AppException(
-        message:
-            'Domain MediSense belum terhubung ke aplikasi ini. Hubungi administrator.',
+        message: 'Domain MediSense belum terhubung ke aplikasi ini. Hubungi administrator.',
         code: 'AUTH_PASSKEY_UNAVAILABLE',
       );
     } on DeviceNotSupportedException {
@@ -114,8 +111,7 @@ class PasskeyService {
       );
     } on NoCreateOptionException {
       throw const AppException(
-        message:
-            'Tidak ada penyedia biometrik yang aktif. Aktifkan kunci layar terlebih dahulu.',
+        message: 'Tidak ada penyedia biometrik yang aktif. Aktifkan kunci layar terlebih dahulu.',
         code: 'AUTH_PASSKEY_UNAVAILABLE',
       );
     } on TimeoutException {

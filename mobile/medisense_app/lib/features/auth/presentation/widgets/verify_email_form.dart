@@ -41,8 +41,7 @@ class VerifyEmailForm extends StatelessWidget {
             const SizedBox(height: 16),
           ],
           const AuthHint(
-            message:
-                'The code expires after 10 minutes. Check your spam folder if it does not arrive.',
+            message: 'The code expires after 10 minutes. Check your spam folder if it does not arrive.',
             icon: Icons.mark_email_unread_outlined,
           ),
           const SizedBox(height: 18),

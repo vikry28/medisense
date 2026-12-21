@@ -184,9 +184,7 @@ class _RecentMeasurementTile extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? statusFg.withValues(alpha: 0.16)
-                      : statusBg,
+                  color: isDark ? statusFg.withValues(alpha: 0.16) : statusBg,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(

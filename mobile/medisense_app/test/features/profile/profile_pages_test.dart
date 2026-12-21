@@ -49,7 +49,8 @@ void main() {
     );
 
     when(() => authBloc.state).thenReturn(AuthState.authenticated(testUser));
-    when(() => authBloc.stream).thenAnswer((_) => const Stream<AuthState>.empty());
+    when(() => authBloc.stream)
+        .thenAnswer((_) => const Stream<AuthState>.empty());
     when(() => cacheStore.write(any(), any())).thenAnswer((_) async {});
 
     sl.registerFactory<ProfileCubit>(
@@ -70,9 +71,7 @@ void main() {
     return MultiBlocProvider(
       providers: <BlocProvider<dynamic>>[
         BlocProvider<AuthBloc>.value(value: authBloc),
-        BlocProvider<ThemeCubit>(
-          create: (_) => ThemeCubit(cache: cacheStore),
-        ),
+        BlocProvider<ThemeCubit>(create: (_) => ThemeCubit(cache: cacheStore)),
       ],
       child: MaterialApp(
         theme: theme ?? AppTheme.light(),
@@ -133,7 +132,9 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(wrap(const EditProfilePage(), theme: AppTheme.dark()));
+    await tester.pumpWidget(
+      wrap(const EditProfilePage(), theme: AppTheme.dark()),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(AppHeader), findsOneWidget);

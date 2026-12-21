@@ -151,4 +151,3 @@ class _DevicesPageState extends State<DevicesPage> {
     );
   }
 }
-

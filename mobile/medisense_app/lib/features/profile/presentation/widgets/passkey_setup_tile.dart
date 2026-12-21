@@ -99,9 +99,7 @@ class _PasskeySetupTileState extends State<PasskeySetupTile> {
                   Text('Login biometrik', style: context.typography.cardTitle),
                   const SizedBox(height: 2),
                   Text(
-                    _busy
-                        ? 'Membuka verifikasi biometrik...'
-                        : 'Aktifkan sidik jari atau wajah untuk masuk lebih cepat.',
+                    _busy ? 'Membuka verifikasi biometrik...' : 'Aktifkan sidik jari atau wajah untuk masuk lebih cepat.',
                     style: context.typography.cardSubtitle,
                   ),
                 ],

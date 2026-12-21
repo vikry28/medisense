@@ -151,15 +151,11 @@ class DashboardCubit extends Cubit<DashboardState> {
     }
 
     await _loadCachedSnapshot(deviceId, generation);
-    if (_deviceId != deviceId ||
-        generation != _sessionGeneration ||
-        isClosed) {
+    if (_deviceId != deviceId || generation != _sessionGeneration || isClosed) {
       return;
     }
     await _refreshFromRest(deviceId, generation);
-    if (_deviceId != deviceId ||
-        generation != _sessionGeneration ||
-        isClosed) {
+    if (_deviceId != deviceId || generation != _sessionGeneration || isClosed) {
       return;
     }
     await _subscribeRealtime(deviceId);

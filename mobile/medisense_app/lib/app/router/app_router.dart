@@ -43,9 +43,7 @@ GoRouter buildAppRouter({
     // initialLocation:
     //     '/dashboard', // TEMPORARY: Diarahkan langsung ke /dashboard
     initialLocation: '/splash',
-    observers: <NavigatorObserver>[
-      ?FirebaseBootstrap.analyticsObserver,
-    ],
+    observers: <NavigatorObserver>[?FirebaseBootstrap.analyticsObserver],
     refreshListenable: _AuthRefresh(authBloc.stream, gate, onboardingGate),
     redirect: (BuildContext context, GoRouterState state) {
       // final AuthState auth = authBloc.state;

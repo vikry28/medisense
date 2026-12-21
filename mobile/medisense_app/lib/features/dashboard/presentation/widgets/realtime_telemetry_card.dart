@@ -182,7 +182,10 @@ class _SeriesLineChart extends StatelessWidget {
               gridData: FlGridData(
                 show: true,
                 drawVerticalLine: false,
-                horizontalInterval: math.max(10, ((maxY - minY) / 3).roundToDouble()),
+                horizontalInterval: math.max(
+                  10,
+                  ((maxY - minY) / 3).roundToDouble(),
+                ),
                 getDrawingHorizontalLine: (double value) {
                   return FlLine(
                     color: brightness == Brightness.dark
@@ -218,19 +221,20 @@ class _SeriesLineChart extends StatelessWidget {
                     show: true,
                     checkToShowDot: (FlSpot spot, LineChartBarData bar) =>
                         spot.x == lastSpot.x && spot.y == lastSpot.y,
-                    getDotPainter: (
-                      FlSpot spot,
-                      double percent,
-                      LineChartBarData bar,
-                      int index,
-                    ) {
-                      return FlDotCirclePainter(
-                        radius: 4,
-                        color: const Color(0xFF005CAB),
-                        strokeWidth: 2,
-                        strokeColor: AppColors.cardBackground(brightness),
-                      );
-                    },
+                    getDotPainter:
+                        (
+                          FlSpot spot,
+                          double percent,
+                          LineChartBarData bar,
+                          int index,
+                        ) {
+                          return FlDotCirclePainter(
+                            radius: 4,
+                            color: const Color(0xFF005CAB),
+                            strokeWidth: 2,
+                            strokeColor: AppColors.cardBackground(brightness),
+                          );
+                        },
                   ),
                   belowBarData: BarAreaData(
                     show: true,
@@ -325,8 +329,9 @@ class _TimeAxisRow extends StatelessWidget {
                   : formatClock(points[indices[i]].bucket),
               style: context.typography.meta.copyWith(
                 fontSize: 9,
-                fontWeight:
-                    i == indices.length - 1 ? FontWeight.w600 : FontWeight.w500,
+                fontWeight: i == indices.length - 1
+                    ? FontWeight.w600
+                    : FontWeight.w500,
                 color: i == indices.length - 1
                     ? const Color(0xFF005CAB)
                     : AppColors.secondaryText(brightness),
@@ -365,9 +370,7 @@ class _ChartRangeChip extends StatelessWidget {
           style: context.typography.badge.copyWith(
             fontSize: 10,
             fontWeight: FontWeight.w600,
-            color: active
-                ? Colors.white
-                : AppColors.secondaryText(brightness),
+            color: active ? Colors.white : AppColors.secondaryText(brightness),
           ),
         ),
       ),

@@ -73,16 +73,8 @@ class ProfileAccountCard extends StatelessWidget {
             value: name,
             icon: Icons.person_outline,
           ),
-          InfoRow(
-            label: 'Email',
-            value: email,
-            icon: Icons.alternate_email,
-          ),
-          InfoRow(
-            label: 'Zona waktu',
-            value: timezone,
-            icon: Icons.public,
-          ),
+          InfoRow(label: 'Email', value: email, icon: Icons.alternate_email),
+          InfoRow(label: 'Zona waktu', value: timezone, icon: Icons.public),
           InfoRow(
             label: 'Bergabung sejak',
             value: formatDateTime(createdAt),

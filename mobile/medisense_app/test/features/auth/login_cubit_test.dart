@@ -75,30 +75,29 @@ void main() {
     expect(cubit.state.error, 'Login biometrik belum dikonfigurasi di server.');
   });
 
-  test('password login keeps the existing error copy and verification flow',
-      () async {
-    when(
-      () => repository.login(
-        email: 'demo@medisense.local',
-        password: 'Demo1234!',
-      ),
-    ).thenThrow(
-      const AppException(
-        message: 'Invalid email or password.',
-        code: 'AUTH_INVALID_CREDENTIALS',
-        statusCode: 401,
-        kind: AppErrorKind.api,
-      ),
-    );
+  test(
+    'password login keeps the existing error copy and verification flow',
+    () async {
+      when(
+        () => repository.login(
+          email: 'demo@medisense.local',
+          password: 'Demo1234!',
+        ),
+      ).thenThrow(
+        const AppException(
+          message: 'Invalid email or password.',
+          code: 'AUTH_INVALID_CREDENTIALS',
+          statusCode: 401,
+          kind: AppErrorKind.api,
+        ),
+      );
 
-    await cubit.submit(
-      email: 'demo@medisense.local',
-      password: 'Demo1234!',
-    );
+      await cubit.submit(email: 'demo@medisense.local', password: 'Demo1234!');
 
-    expect(cubit.state.method, LoginMethod.password);
-    expect(cubit.state.error, 'Incorrect email or password.');
-  });
+      expect(cubit.state.method, LoginMethod.password);
+      expect(cubit.state.error, 'Incorrect email or password.');
+    },
+  );
 
   test('unverified password login exposes the verification email', () async {
     when(
@@ -119,10 +118,7 @@ void main() {
       ),
     );
 
-    await cubit.submit(
-      email: 'demo@medisense.local',
-      password: 'Demo1234!',
-    );
+    await cubit.submit(email: 'demo@medisense.local', password: 'Demo1234!');
 
     expect(cubit.state.needsVerificationEmail, 'demo@medisense.local');
     expect(cubit.state.resendAfterSeconds, 45);

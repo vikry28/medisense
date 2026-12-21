@@ -66,7 +66,8 @@ class _ChangePasswordViewState extends State<_ChangePasswordView> {
         );
         context.read<AuthBloc>().add(
           const AuthLogoutRequested(
-            message: 'Kata sandi diperbarui. Masuk dengan kata sandi baru Anda.',
+            message:
+                'Kata sandi diperbarui. Masuk dengan kata sandi baru Anda.',
           ),
         );
       },

@@ -67,10 +67,7 @@ class _DashboardAiInsightsSectionState
     });
     try {
       final String result = await getIt<MediSenseAiService>()
-          .detectEarlyWarnings(
-            latest: widget.latest,
-            series: widget.series,
-          );
+          .detectEarlyWarnings(latest: widget.latest, series: widget.series);
       if (!mounted) return;
       setState(() {
         _earlyWarning = result;

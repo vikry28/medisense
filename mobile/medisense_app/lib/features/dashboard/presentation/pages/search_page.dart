@@ -118,7 +118,8 @@ class _SearchPageState extends State<SearchPage> {
                 ? const EmptyState(
                     icon: Icons.search_off_rounded,
                     title: 'Tidak ada hasil',
-                    message: 'Coba kata kunci lain untuk perangkat atau metrik.',
+                    message:
+                        'Coba kata kunci lain untuk perangkat atau metrik.',
                   )
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
@@ -167,7 +168,8 @@ class _SearchPageState extends State<SearchPage> {
                                     : StatusTone.neutral,
                                 dense: true,
                               ),
-                              onTap: () => context.push('/devices/${device.id}'),
+                              onTap: () =>
+                                  context.push('/devices/${device.id}'),
                             ),
                           ),
                         const SizedBox(height: 8),
@@ -200,4 +202,3 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 }
-

@@ -21,11 +21,7 @@ class DeviceDetailsCard extends StatelessWidget {
             value: device.deviceCode,
             icon: Icons.qr_code_2,
           ),
-          InfoRow(
-            label: 'Model',
-            value: device.type,
-            icon: Icons.memory,
-          ),
+          InfoRow(label: 'Model', value: device.type, icon: Icons.memory),
           InfoRow(
             label: 'Firmware',
             value: device.firmwareVersion ?? 'Belum dilaporkan',

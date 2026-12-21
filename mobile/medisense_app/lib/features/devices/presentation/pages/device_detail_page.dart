@@ -46,8 +46,7 @@ class DeviceDetailPage extends StatelessWidget {
             return EmptyState(
               icon: Icons.sensors_off_outlined,
               title: 'Perangkat tidak ditemukan',
-              message:
-                  'Perangkat mungkin telah dilepas dari sesi lain. Segarkan daftar perangkat untuk memeriksa kembali.',
+              message: 'Perangkat mungkin telah dilepas dari sesi lain. Segarkan daftar perangkat untuk memeriksa kembali.',
               action: FilledButton(
                 onPressed: () async {
                   await context.read<DevicesCubit>().refresh();
@@ -154,7 +153,11 @@ class DeviceDetailPage extends StatelessWidget {
     final bool ok = await context.read<DevicesCubit>().unpair(device.id);
     if (!context.mounted) return;
     if (!ok) {
-      showAppSnackBar(context, 'Tidak dapat melepas perangkat ini.', isError: true);
+      showAppSnackBar(
+        context,
+        'Tidak dapat melepas perangkat ini.',
+        isError: true,
+      );
       return;
     }
     showAppSnackBar(context, '${device.name} telah dilepas.');

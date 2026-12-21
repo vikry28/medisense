@@ -68,8 +68,7 @@ class ProfileInfoCard extends StatelessWidget {
             label: 'Alamat email',
             prefixIcon: Icons.alternate_email,
             enabled: false,
-            helperText:
-                'Email terhubung dengan akun dan tidak dapat diubah.',
+            helperText: 'Email terhubung dengan akun dan tidak dapat diubah.',
           ),
           const SizedBox(height: 16),
           AppTextField(

@@ -58,9 +58,7 @@ class AiQuickTopicsCard extends StatelessWidget {
                 label: const Text('Apakah detak jantung normal?'),
                 onPressed: loading
                     ? null
-                    : () => onAsk(
-                        'Apakah detak jantung saya saat ini normal?',
-                      ),
+                    : () => onAsk('Apakah detak jantung saya saat ini normal?'),
               ),
               ActionChip(
                 label: const Text('Tips menjaga SpO2'),

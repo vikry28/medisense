@@ -156,10 +156,7 @@ class _LiveTelemetryBody3dCardState extends State<LiveTelemetryBody3dCard> {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: <Color>[
-                      Color(0xFFF8FAFC),
-                      Color(0xFFECF4FA),
-                    ],
+                    colors: <Color>[Color(0xFFF8FAFC), Color(0xFFECF4FA)],
                   ),
                 ),
                 child: Stack(
@@ -223,9 +220,7 @@ class _LiveTelemetryBody3dCardState extends State<LiveTelemetryBody3dCard> {
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.85),
                             borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: const Color(0xFFE2E8F0),
-                            ),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -281,18 +276,12 @@ class _LiveStatusBadge extends StatelessWidget {
           Container(
             width: 6,
             height: 6,
-            decoration: BoxDecoration(
-              color: fg,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
           ),
           const SizedBox(width: 5),
           Text(
             isLive ? '3D Live' : 'Standby',
-            style: context.typography.badge.copyWith(
-              fontSize: 10.5,
-              color: fg,
-            ),
+            style: context.typography.badge.copyWith(fontSize: 10.5, color: fg),
           ),
         ],
       ),
@@ -301,10 +290,7 @@ class _LiveStatusBadge extends StatelessWidget {
 }
 
 class _ModelSelectorPill extends StatelessWidget {
-  const _ModelSelectorPill({
-    required this.selected,
-    required this.onChanged,
-  });
+  const _ModelSelectorPill({required this.selected, required this.onChanged});
 
   final Body3dModelType selected;
   final ValueChanged<Body3dModelType> onChanged;
@@ -373,9 +359,7 @@ class _RotateToggleChip extends StatelessWidget {
             Icon(
               Icons.threesixty_rounded,
               size: 13,
-              color: active
-                  ? const Color(0xFF005CAB)
-                  : const Color(0xFF64748B),
+              color: active ? const Color(0xFF005CAB) : const Color(0xFF64748B),
             ),
             const SizedBox(width: 4),
             Text(
@@ -395,10 +379,7 @@ class _RotateToggleChip extends StatelessWidget {
 }
 
 class _HudVitalChip extends StatelessWidget {
-  const _HudVitalChip({
-    required this.dotColor,
-    required this.label,
-  });
+  const _HudVitalChip({required this.dotColor, required this.label});
 
   final Color dotColor;
   final String label;
@@ -425,10 +406,7 @@ class _HudVitalChip extends StatelessWidget {
           Container(
             width: 6,
             height: 6,
-            decoration: BoxDecoration(
-              color: dotColor,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
           ),
           const SizedBox(width: 5),
           Text(
