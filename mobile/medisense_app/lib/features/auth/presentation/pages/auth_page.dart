@@ -3,12 +3,9 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:medisense_app/core/utils/validators.dart';
 
 import '../../../../app/di/service_locator.dart';
 import '../../../../core/ui/widgets/app_snackbar.dart';
-import '../../../../core/ui/widgets/app_text_field.dart';
-import '../../../../core/ui/widgets/gradient_button.dart';
 import '../../../../core/ui/widgets/slide_to_start_button.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
@@ -17,6 +14,8 @@ import '../cubit/login_cubit.dart';
 import '../cubit/register_cubit.dart';
 import '../widgets/auth_footer.dart';
 import '../widgets/auth_header.dart';
+import '../widgets/auth_login_form.dart';
+import '../widgets/auth_register_form.dart';
 import '../widgets/auth_segmented_tabs.dart';
 import '../widgets/social_auth_buttons.dart';
 
@@ -126,7 +125,7 @@ class _AuthViewState extends State<_AuthView> {
   Future<void> _submitRegister() async {
     FocusScope.of(context).unfocus();
     if (!(_registerFormKey.currentState?.validate() ?? false)) return;
-    setState(() => _showRegisterSuccess = false);
+    if (mounted) setState(() => _showRegisterSuccess = false);
     await context.read<RegisterCubit>().submit(
       name: _name.text,
       email: _registerEmail.text,
@@ -178,12 +177,7 @@ class _AuthViewState extends State<_AuthView> {
           }
           if (state.error != null) {
             _loginSliderKey.currentState?.reset();
-            _showMessage(
-              state.method == LoginMethod.password
-                  ? 'Kredensial tidak cocok. Silakan coba lagi.'
-                  : state.error!,
-              isError: true,
-            );
+            _showMessage(state.error!, isError: true);
           }
         },
         builder: (BuildContext context, LoginState login) {
@@ -274,296 +268,37 @@ class _AuthViewState extends State<_AuthView> {
                 AuthSegmentedTabs(mode: _mode, onChanged: _switchMode),
                 const SizedBox(height: 18),
                 if (_mode == AuthMode.login)
-                  _buildLoginForm(login)
+                  AuthLoginForm(
+                    formKey: _loginFormKey,
+                    identifierController: _identifier,
+                    passwordController: _loginPassword,
+                    sliderKey: _loginSliderKey,
+                    state: login,
+                    remember: _remember,
+                    onRememberChanged: (bool value) =>
+                        setState(() => _remember = value),
+                    onSubmit: _submitLogin,
+                    onSocialSelected: _handleSocial,
+                  )
                 else
-                  _buildRegisterForm(register),
+                  AuthRegisterForm(
+                    formKey: _registerFormKey,
+                    nameController: _name,
+                    emailController: _registerEmail,
+                    passwordController: _registerPassword,
+                    confirmPasswordController: _confirmPassword,
+                    state: register,
+                    showSuccess: _showRegisterSuccess,
+                    terms: _terms,
+                    onTermsChanged: (bool value) =>
+                        setState(() => _terms = value),
+                    onSubmit: _submitRegister,
+                  ),
               ],
             ),
             AuthFooter(mode: _mode, onSwitch: _switchMode),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildLoginForm(LoginState state) {
-    return Form(
-      key: _loginFormKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          AppTextField(
-            controller: _identifier,
-            label: 'Email atau ID Medis',
-            hint: 'Masukkan email atau ID medis',
-            prefixIcon: Icons.mail_outline,
-            validator: validateAuthIdentifier,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            autofillHints: const <String>[AutofillHints.username],
-            enabled: !state.submitting,
-            style: AppTextFieldStyle.auth,
-          ),
-          const SizedBox(height: 14),
-          AppTextField(
-            controller: _loginPassword,
-            label: 'Kata Sandi',
-            hint: 'Masukkan kata sandi',
-            prefixIcon: Icons.lock_outline,
-            validator: validateAuthPassword,
-            obscureText: true,
-            showVisibilityToggle: true,
-            visibilityShowTooltip: 'Lihat kata sandi',
-            visibilityHideTooltip: 'Sembunyikan kata sandi',
-            textInputAction: TextInputAction.done,
-            autofillHints: const <String>[AutofillHints.password],
-            enabled: !state.submitting,
-            onFieldSubmitted: (_) => unawaited(_submitLogin()),
-            style: AppTextFieldStyle.auth,
-          ),
-          const SizedBox(height: 15),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: Checkbox(
-                      value: _remember,
-                      activeColor: const Color(0xFF2878D0),
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      onChanged: state.submitting
-                          ? null
-                          : (bool? value) =>
-                                setState(() => _remember = value ?? false),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Text(
-                    'Ingat Saya',
-                    style: TextStyle(
-                      color: Color(0xFF475569),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-              GestureDetector(
-                onTap: () => context.push('/forgot-password'),
-                child: const Text(
-                  'Lupa Kata Sandi?',
-                  style: TextStyle(
-                    color: Color(0xFF2878D0),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 25),
-          SlideToStartButton(
-            key: _loginSliderKey,
-            label: 'GESER UNTUK MASUK',
-            loadingLabel: 'Memverifikasi kredensial...',
-            loading: state.submitting,
-            height: 56,
-            thumbSize: 44,
-            onCompleted: () => unawaited(_submitLogin()),
-            onTrackTap: () => unawaited(_submitLogin()),
-          ),
-          const SizedBox(height: 14),
-          SocialAuthButtons(
-            enabled: !state.submitting,
-            busyProvider: switch (state.method) {
-              LoginMethod.google => SocialAuthProvider.google,
-              LoginMethod.passkey => SocialAuthProvider.biometric,
-              _ => null,
-            },
-            onSelected: (SocialAuthProvider provider) =>
-                unawaited(_handleSocial(provider)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRegisterForm(RegisterState state) {
-    return Form(
-      key: _registerFormKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          if (_showRegisterSuccess) ...<Widget>[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
-                border: Border.all(color: const Color(0xFFA7F3D0)),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Row(
-                children: <Widget>[
-                  Icon(
-                    Icons.check_circle_rounded,
-                    size: 16,
-                    color: Color(0xFF059669),
-                  ),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Pendaftaran berhasil! Akun Anda siap digunakan. Mengalihkan...',
-                      style: TextStyle(
-                        color: Color(0xFF065F46),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-          AppTextField(
-            controller: _name,
-            label: 'Nama Lengkap *',
-            hint: 'dr. Alex Pratama, Sp.JP',
-            prefixIcon: Icons.person_outline,
-            validator: validateAuthName,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.next,
-            autofillHints: const <String>[AutofillHints.name],
-            enabled: !state.submitting,
-            style: AppTextFieldStyle.auth,
-          ),
-          const SizedBox(height: 12),
-          AppTextField(
-            controller: _registerEmail,
-            label: 'Alamat Email *',
-            hint: 'alex@medisense.id',
-            prefixIcon: Icons.mail_outline,
-            validator: validateAuthEmail,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            autofillHints: const <String>[AutofillHints.newUsername],
-            enabled: !state.submitting,
-            style: AppTextFieldStyle.auth,
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const <Widget>[
-              Text(
-                'Kata Sandi *',
-                style: TextStyle(
-                  color: Color(0xFF334155),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Text(
-                'Min. 8 Karakter',
-                style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          AppTextField(
-            controller: _registerPassword,
-            hint: 'Buat kata sandi aman',
-            prefixIcon: Icons.lock_outline,
-            validator: validateAuthPassword,
-            obscureText: true,
-            showVisibilityToggle: true,
-            visibilityShowTooltip: 'Lihat kata sandi',
-            visibilityHideTooltip: 'Sembunyikan kata sandi',
-            textInputAction: TextInputAction.next,
-            autofillHints: const <String>[AutofillHints.newPassword],
-            enabled: !state.submitting,
-            style: AppTextFieldStyle.auth,
-          ),
-          const SizedBox(height: 12),
-          AppTextField(
-            controller: _confirmPassword,
-            label: 'Konfirmasi Kata Sandi *',
-            hint: 'Ulangi kata sandi',
-            prefixIcon: Icons.verified_user_outlined,
-            validator: (String? value) =>
-                validateAuthPasswordConfirmation(value, _registerPassword.text),
-            obscureText: true,
-            showVisibilityToggle: true,
-            visibilityShowTooltip: 'Lihat kata sandi',
-            visibilityHideTooltip: 'Sembunyikan kata sandi',
-            textInputAction: TextInputAction.done,
-            enabled: !state.submitting,
-            onFieldSubmitted: (_) => unawaited(_submitRegister()),
-            style: AppTextFieldStyle.auth,
-          ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              SizedBox(
-                width: 20,
-                height: 20,
-                child: Checkbox(
-                  value: _terms,
-                  activeColor: const Color(0xFF2878D0),
-                  visualDensity: VisualDensity.compact,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  onChanged: state.submitting
-                      ? null
-                      : (bool? value) =>
-                            setState(() => _terms = value ?? false),
-                ),
-              ),
-              const SizedBox(width: 6),
-              const Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    style: TextStyle(
-                      color: Color(0xFF475569),
-                      fontSize: 11,
-                      height: 1.3,
-                    ),
-                    children: <TextSpan>[
-                      TextSpan(text: 'Saya menyetujui '),
-                      TextSpan(
-                        text: 'Syarat & Ketentuan',
-                        style: TextStyle(
-                          color: Color(0xFF2878D0),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      TextSpan(text: ' serta '),
-                      TextSpan(
-                        text: 'Kebijakan Privasi',
-                        style: TextStyle(
-                          color: Color(0xFF2878D0),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      TextSpan(text: ' MediSense Telemetri'),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 15),
-          GradientButton(
-            label: 'Daftar Sekarang →',
-            loadingLabel: 'Mendaftarkan Akun...',
-            loading: state.submitting,
-            onPressed: () => unawaited(_submitRegister()),
-          ),
-          const SizedBox(height: 8),
-        ],
       ),
     );
   }

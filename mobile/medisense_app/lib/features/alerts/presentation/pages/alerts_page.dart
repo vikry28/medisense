@@ -3,16 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/models/alert.dart';
-import '../../../../core/ui/app_theme.dart';
-import '../../../../core/ui/app_typography.dart';
-import '../../../../core/ui/parameter_style.dart';
 import '../../../../core/ui/widgets/app_header.dart';
 import '../../../../core/ui/widgets/empty_state.dart';
 import '../../../../core/ui/widgets/error_banner.dart';
 import '../../../../core/ui/widgets/loading_view.dart';
-import '../../../../core/ui/widgets/section_card.dart';
-import '../../../../core/utils/formatters.dart';
 import '../cubit/alerts_cubit.dart';
+import '../widgets/alert_list_card.dart';
+import '../widgets/alerts_filter_row.dart';
+import '../widgets/smart_alert_triage_card.dart';
 
 class AlertsPage extends StatefulWidget {
   const AlertsPage({super.key});
@@ -90,7 +88,7 @@ class _AlertsPageState extends State<AlertsPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: <Widget>[
-          _FilterRow(state: state),
+          AlertsFilterRow(state: state),
           const SizedBox(height: 12),
           if (state.error != null) ...<Widget>[
             ErrorBanner(
@@ -113,8 +111,13 @@ class _AlertsPageState extends State<AlertsPage> {
                   : 'Tidak ada peringatan ${state.parameter!.label.toLowerCase()} yang cocok dengan filter ini.',
             )
           else ...<Widget>[
+            SmartAlertTriageCard(
+              key: ValueKey<String>(state.alerts.first.id),
+              alert: state.alerts.first,
+            ),
+            const SizedBox(height: 12),
             for (final AlertModel alert in state.alerts) ...<Widget>[
-              _AlertCard(
+              AlertListCard(
                 alert: alert,
                 onTap: alert.isUnread
                     ? () => context.read<AlertsCubit>().markRead(alert.id)
@@ -159,154 +162,3 @@ class _AlertsPageState extends State<AlertsPage> {
   }
 }
 
-class _FilterRow extends StatelessWidget {
-  const _FilterRow({required this.state});
-
-  final AlertsState state;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        for (final AlertsFilter filter in AlertsFilter.values)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              label: Text(filter.label),
-              selected: state.filter == filter,
-              onSelected: (_) => context.read<AlertsCubit>().setFilter(filter),
-            ),
-          ),
-        const Spacer(),
-        PopupMenuButton<AlertParameter?>(
-          tooltip: 'Saring berdasarkan parameter',
-          icon: Icon(
-            state.parameter == null
-                ? Icons.filter_alt_outlined
-                : Icons.filter_alt,
-          ),
-          onSelected: (AlertParameter? parameter) =>
-              context.read<AlertsCubit>().setParameter(parameter),
-          itemBuilder: (BuildContext context) {
-            return <PopupMenuEntry<AlertParameter?>>[
-              CheckedPopupMenuItem<AlertParameter?>(
-                value: null,
-                checked: state.parameter == null,
-                child: const Text('Semua parameter'),
-              ),
-              for (final AlertParameter parameter in AlertParameter.values)
-                CheckedPopupMenuItem<AlertParameter?>(
-                  value: parameter,
-                  checked: state.parameter == parameter,
-                  child: Text(parameter.label),
-                ),
-            ];
-          },
-        ),
-      ],
-    );
-  }
-}
-
-class _AlertCard extends StatelessWidget {
-  const _AlertCard({required this.alert, this.onTap});
-
-  final AlertModel alert;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Color color = AppColors.adaptive(
-      theme.brightness,
-      alert.parameter.color,
-    );
-    final bool unread = alert.isUnread;
-
-    return SectionCard(
-      onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(alert.parameter.icon, size: 20, color: color),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        alert.parameter.label,
-                        style: context.typography.cardTitle.copyWith(
-                          color: color,
-                        ),
-                      ),
-                    ),
-                    if (unread)
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  alert.message,
-                  style: context.typography.cardSubtitle.copyWith(
-                    fontWeight: unread ? FontWeight.w600 : FontWeight.w400,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: <Widget>[
-                    Icon(
-                      Icons.schedule,
-                      size: 13,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      relativeTime(alert.createdAt),
-                      style: context.typography.meta,
-                    ),
-                    if (alert.direction != null) ...<Widget>[
-                      const SizedBox(width: 8),
-                      Text(
-                        alert.direction!.label,
-                        style: context.typography.meta,
-                      ),
-                    ],
-                    const Spacer(),
-                    if (unread)
-                      Text(
-                        'Ketuk untuk tandai dibaca',
-                        style: context.typography.badge.copyWith(
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

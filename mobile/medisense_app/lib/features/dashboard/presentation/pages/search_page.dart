@@ -14,6 +14,8 @@ import '../../../../core/ui/widgets/status_pill.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../alerts/presentation/cubit/alerts_cubit.dart';
 import '../../../devices/presentation/cubit/devices_cubit.dart';
+import '../widgets/search_quick_destinations.dart';
+import '../widgets/search_result_card.dart';
 
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key});
@@ -25,44 +27,6 @@ class SearchPage extends StatefulWidget {
 class _SearchPageState extends State<SearchPage> {
   final TextEditingController _queryController = TextEditingController();
   String _query = '';
-
-  static const List<_QuickDestination> _quickDestinations = <_QuickDestination>[
-    _QuickDestination(
-      title: 'Live Telemetri & 3D Tubuh',
-      subtitle: 'Pantau gelombang PPG, detak jantung, SpO2, dan model 3D',
-      route: '/dashboard/telemetry',
-      icon: Icons.view_in_ar_rounded,
-      color: Color(0xFF005CAB),
-    ),
-    _QuickDestination(
-      title: 'Riwayat & Tren Vital',
-      subtitle: 'Grafik tren harian dan rekaman EKG historis',
-      route: '/history',
-      icon: Icons.show_chart_rounded,
-      color: AppColors.brand,
-    ),
-    _QuickDestination(
-      title: 'Ambang Peringatan',
-      subtitle: 'Atur batas minimum dan maksimum detak jantung, SpO2 & suhu',
-      route: '/alerts/config',
-      icon: Icons.tune_rounded,
-      color: AppColors.warning,
-    ),
-    _QuickDestination(
-      title: 'Pasangkan Perangkat Baru',
-      subtitle: 'Hubungkan sensor ESP32 MediSense dengan kode pairing',
-      route: '/devices/pair',
-      icon: Icons.add_link_rounded,
-      color: AppColors.online,
-    ),
-    _QuickDestination(
-      title: 'Edit Profil',
-      subtitle: 'Perbarui nama lengkap dan zona waktu akun',
-      route: '/profile/edit',
-      icon: Icons.person_outline_rounded,
-      color: AppColors.spo2,
-    ),
-  ];
 
   @override
   void dispose() {
@@ -100,11 +64,11 @@ class _SearchPageState extends State<SearchPage> {
               .take(8)
               .toList();
 
-    final List<_QuickDestination> matchedQuick = q.isEmpty
-        ? _quickDestinations
-        : _quickDestinations
+    final List<SearchQuickDestination> matchedQuick = q.isEmpty
+        ? searchQuickDestinations
+        : searchQuickDestinations
               .where(
-                (_QuickDestination item) =>
+                (SearchQuickDestination item) =>
                     item.title.toLowerCase().contains(q) ||
                     item.subtitle.toLowerCase().contains(q),
               )
@@ -165,10 +129,10 @@ class _SearchPageState extends State<SearchPage> {
                           style: context.typography.sectionTitle,
                         ),
                         const SizedBox(height: 10),
-                        for (final _QuickDestination item in matchedQuick)
+                        for (final SearchQuickDestination item in matchedQuick)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
-                            child: _SearchCard(
+                            child: SearchResultCard(
                               brightness: brightness,
                               icon: item.icon,
                               iconColor: item.color,
@@ -188,7 +152,7 @@ class _SearchPageState extends State<SearchPage> {
                         for (final Device device in matchedDevices)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
-                            child: _SearchCard(
+                            child: SearchResultCard(
                               brightness: brightness,
                               icon: Icons.sensors_rounded,
                               iconColor: device.isOnline
@@ -217,7 +181,7 @@ class _SearchPageState extends State<SearchPage> {
                         for (final AlertModel alert in matchedAlerts)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
-                            child: _SearchCard(
+                            child: SearchResultCard(
                               brightness: brightness,
                               icon: alert.parameter.icon,
                               iconColor: alert.parameter.color,
@@ -237,98 +201,3 @@ class _SearchPageState extends State<SearchPage> {
   }
 }
 
-class _QuickDestination {
-  const _QuickDestination({
-    required this.title,
-    required this.subtitle,
-    required this.route,
-    required this.icon,
-    required this.color,
-  });
-
-  final String title;
-  final String subtitle;
-  final String route;
-  final IconData icon;
-  final Color color;
-}
-
-class _SearchCard extends StatelessWidget {
-  const _SearchCard({
-    required this.brightness,
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.trailing,
-  });
-
-  final Brightness brightness;
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color adapted = AppColors.adaptive(brightness, iconColor);
-
-    return Material(
-      color: AppColors.cardBackground(brightness),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: AppColors.cardBorder(brightness)),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: <Widget>[
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: adapted.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, size: 20, color: adapted),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.typography.cardTitle,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.typography.cardSubtitle,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              trailing ??
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.secondaryText(brightness),
-                  ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

@@ -1,6 +1,6 @@
 import '../../../core/models/device.dart';
 import '../../../core/network/api_client.dart';
-import '../../../core/realtime/realtime_service.dart';
+import '../../../core/service/realtime_service.dart';
 import '../../../core/storage/cache_store.dart';
 import '../../../core/utils/json_utils.dart';
 import '../domain/devices_repository.dart';

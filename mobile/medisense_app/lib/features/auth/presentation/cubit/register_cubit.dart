@@ -25,7 +25,7 @@ class RegisterCubit extends Cubit<RegisterState> {
     required String email,
     required String password,
   }) async {
-    if (state.submitting) return;
+    if (isClosed || state.submitting) return;
     emit(const RegisterState(submitting: true));
 
     try {
@@ -34,9 +34,14 @@ class RegisterCubit extends Cubit<RegisterState> {
         email: email,
         password: password,
       );
+      if (isClosed) return;
       emit(RegisterState(outcome: outcome));
     } on AppException catch (error) {
+      if (isClosed) return;
       emit(RegisterState(error: error.userMessage));
+    } on Object {
+      if (isClosed) return;
+      emit(const RegisterState(error: 'Pendaftaran gagal. Coba lagi.'));
     }
   }
 }

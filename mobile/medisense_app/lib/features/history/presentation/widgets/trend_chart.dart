@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/ui/app_theme.dart';
 import '../../../../core/ui/app_typography.dart';
 import 'history_view_data.dart';
 
@@ -55,20 +56,25 @@ class _TrendChartState extends State<TrendChart> {
   Widget build(BuildContext context) {
     if (widget.points.isEmpty) return const SizedBox.shrink();
 
+    final Brightness brightness = Theme.of(context).brightness;
+    final bool isDark = brightness == Brightness.dark;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(8, 20, 8, 16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF1F5F9)),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x08000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
+        color: AppColors.cardBackground(brightness),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.cardBorder(brightness)),
+        boxShadow: isDark
+            ? null
+            : const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x0A0F172A),
+                  blurRadius: 20,
+                  offset: Offset(0, 6),
+                ),
+              ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

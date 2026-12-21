@@ -39,7 +39,7 @@ class ChangePasswordCubit extends Cubit<ChangePasswordState> {
     required String newPassword,
     required String confirmPassword,
   }) async {
-    if (state.submitting) return false;
+    if (isClosed || state.submitting) return false;
 
     if (currentPassword.isEmpty) {
       emit(state.copyWith(error: 'Enter your current password.'));

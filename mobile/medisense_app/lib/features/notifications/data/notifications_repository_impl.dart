@@ -1,5 +1,5 @@
 import '../../../core/network/api_client.dart';
-import '../../../core/push/push_token_registrar.dart';
+import '../../../core/service/push_token_registrar.dart';
 
 class NotificationsRepositoryImpl implements PushTokenRegistrar {
   NotificationsRepositoryImpl(this._api);

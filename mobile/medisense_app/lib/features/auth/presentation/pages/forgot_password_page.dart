@@ -4,11 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/di/service_locator.dart';
 import '../../../../core/ui/widgets/app_snackbar.dart';
-import '../../../../core/ui/widgets/app_text_field.dart';
-import '../../../../core/ui/widgets/gradient_button.dart';
-import '../../../../core/utils/validators.dart';
 import '../cubit/forgot_password_cubit.dart';
 import '../widgets/auth_header.dart';
+import '../widgets/forgot_password_forms.dart';
 
 class ForgotPasswordPage extends StatelessWidget {
   const ForgotPasswordPage({super.key});
@@ -57,10 +55,10 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
     FocusScope.of(context).unfocus();
     if (!(_resetFormKey.currentState?.validate() ?? false)) return;
     await context.read<ForgotPasswordCubit>().reset(
-          email: _email.text,
-          code: _code.text,
-          newPassword: _newPassword.text,
-        );
+      email: _email.text,
+      code: _code.text,
+      newPassword: _newPassword.text,
+    );
   }
 
   @override
@@ -68,7 +66,7 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
     return BlocConsumer<ForgotPasswordCubit, ForgotPasswordState>(
       listener: (BuildContext context, ForgotPasswordState state) {
         if (state.status == ForgotPasswordStatus.codeSent) {
-          _codeSent = true;
+          setState(() => _codeSent = true);
           showAppSnackBar(
             context,
             'Kode reset kata sandi telah dikirim ke email Anda.',
@@ -78,7 +76,8 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
           showAppSnackBar(context, 'Kata sandi berhasil diatur ulang.');
           context.go('/login');
         }
-        if (state.status == ForgotPasswordStatus.failure && state.error != null) {
+        if (state.status == ForgotPasswordStatus.failure &&
+            state.error != null) {
           showAppSnackBar(context, state.error!, isError: true);
         }
       },
@@ -138,97 +137,29 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                                 ),
                               ),
                               const SizedBox(height: 24),
-                              Form(
-                                key: _requestFormKey,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: <Widget>[
-                                    AppTextField(
-                                      controller: _email,
-                                      label: 'Alamat Email',
-                                      hint: 'alex@medisense.id',
-                                      prefixIcon: Icons.mail_outline,
-                                      validator: validateAuthEmail,
-                                      keyboardType: TextInputType.emailAddress,
-                                      textInputAction: TextInputAction.done,
-                                      autofillHints: const <String>[AutofillHints.email],
-                                      enabled: !state.submitting,
-                                      onFieldSubmitted: (_) => _requestCode(),
-                                      style: AppTextFieldStyle.auth,
-                                    ),
-                                    const SizedBox(height: 12),
-                                    GradientButton(
-                                      label: _codeSent ? 'Kirim Ulang Kode' : 'Kirim Kode Reset',
-                                      loadingLabel: 'Mengirim...',
-                                      loading: state.requestingCode,
-                                      onPressed: _requestCode,
-                                    ),
-                                  ],
-                                ),
+                              ForgotPasswordRequestForm(
+                                formKey: _requestFormKey,
+                                emailController: _email,
+                                state: state,
+                                codeSent: _codeSent,
+                                onSubmit: _requestCode,
                               ),
                               const SizedBox(height: 20),
                               const Divider(height: 1),
                               const SizedBox(height: 20),
-                              Form(
-                                key: _resetFormKey,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: <Widget>[
-                                    AppTextField(
-                                      controller: _code,
-                                      label: 'Kode Reset',
-                                      hint: '123456',
-                                      prefixIcon: Icons.pin_outlined,
-                                      validator: validateOtp,
-                                      keyboardType: TextInputType.number,
-                                      textInputAction: TextInputAction.next,
-                                      enabled: !state.submitting,
-                                      style: AppTextFieldStyle.auth,
-                                    ),
-                                    const SizedBox(height: 12),
-                                    AppTextField(
-                                      controller: _newPassword,
-                                      label: 'Kata Sandi Baru',
-                                      hint: 'Minimal 8 karakter',
-                                      prefixIcon: Icons.lock_outline,
-                                      obscureText: true,
-                                      showVisibilityToggle: true,
-                                      validator: validateAuthPassword,
-                                      textInputAction: TextInputAction.next,
-                                      enabled: !state.submitting,
-                                      style: AppTextFieldStyle.auth,
-                                    ),
-                                    const SizedBox(height: 12),
-                                    AppTextField(
-                                      controller: _confirmPassword,
-                                      label: 'Konfirmasi Kata Sandi',
-                                      hint: 'Ulangi kata sandi baru',
-                                      prefixIcon: Icons.lock_outline,
-                                      obscureText: true,
-                                      showVisibilityToggle: true,
-                                      validator: (String? value) =>
-                                          validateAuthPasswordConfirmation(
-                                            value,
-                                            _newPassword.text,
-                                          ),
-                                      textInputAction: TextInputAction.done,
-                                      enabled: !state.submitting,
-                                      onFieldSubmitted: (_) => _resetPassword(),
-                                      style: AppTextFieldStyle.auth,
-                                    ),
-                                    const SizedBox(height: 16),
-                                    GradientButton(
-                                      label: 'Atur Ulang Kata Sandi',
-                                      loadingLabel: 'Menyimpan...',
-                                      loading: state.resettingPassword,
-                                      onPressed: _resetPassword,
-                                    ),
-                                  ],
-                                ),
+                              ForgotPasswordResetForm(
+                                formKey: _resetFormKey,
+                                codeController: _code,
+                                newPasswordController: _newPassword,
+                                confirmPasswordController: _confirmPassword,
+                                state: state,
+                                onSubmit: _resetPassword,
                               ),
                               const SizedBox(height: 12),
                               TextButton(
-                                onPressed: state.submitting ? null : () => context.go('/login'),
+                                onPressed: state.submitting
+                                    ? null
+                                    : () => context.go('/login'),
                                 child: const Text(
                                   'Kembali ke Masuk',
                                   style: TextStyle(

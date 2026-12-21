@@ -3,17 +3,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/di/service_locator.dart';
 import '../../../../core/models/user.dart';
-import '../../../../core/ui/app_theme.dart';
-import '../../../../core/ui/app_typography.dart';
 import '../../../../core/ui/widgets/app_header.dart';
 import '../../../../core/ui/widgets/app_snackbar.dart';
-import '../../../../core/ui/widgets/app_text_field.dart';
 import '../../../../core/ui/widgets/empty_state.dart';
 import '../../../../core/ui/widgets/error_banner.dart';
 import '../../../../core/ui/widgets/primary_button.dart';
-import '../../../../core/utils/validators.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../cubit/profile_cubit.dart';
+import '../widgets/profile_info_card.dart';
+import '../widgets/timezone_picker_sheet.dart';
 
 class EditProfilePage extends StatelessWidget {
   const EditProfilePage({super.key});
@@ -35,24 +33,6 @@ class _EditProfileView extends StatefulWidget {
 }
 
 class _EditProfileViewState extends State<_EditProfileView> {
-  static const List<String> _timezones = <String>[
-    'UTC',
-    'Asia/Jakarta',
-    'Asia/Makassar',
-    'Asia/Jayapura',
-    'Asia/Singapore',
-    'Asia/Kuala_Lumpur',
-    'Asia/Bangkok',
-    'Asia/Tokyo',
-    'Asia/Kolkata',
-    'Australia/Sydney',
-    'Europe/London',
-    'Europe/Berlin',
-    'America/New_York',
-    'America/Chicago',
-    'America/Los_Angeles',
-  ];
-
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
@@ -89,73 +69,9 @@ class _EditProfileViewState extends State<_EditProfileView> {
   }
 
   Future<void> _pickTimezone() async {
-    final String current = _timezoneController.text.trim();
-    final List<String> zones = <String>[
-      ..._timezones,
-      if (current.isNotEmpty && !_timezones.contains(current)) current,
-    ];
-
-    final String? selected = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (BuildContext sheetContext) {
-        final ThemeData theme = Theme.of(sheetContext);
-        return SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(sheetContext).size.height * 0.65,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                  child: Text(
-                    'Pilih Zona Waktu',
-                    style: sheetContext.typography.sectionTitle,
-                  ),
-                ),
-                const Divider(height: 1),
-                Flexible(
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: zones.length,
-                    itemBuilder: (BuildContext itemContext, int index) {
-                      final String zone = zones[index];
-                      final bool active = zone == current;
-                      return ListTile(
-                        leading: Icon(
-                          active
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_unchecked,
-                          color: active
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurfaceVariant,
-                        ),
-                        title: Text(
-                          zone,
-                          style: sheetContext.typography.cardTitle.copyWith(
-                            fontSize: 14,
-                            fontWeight: active
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: active
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurface,
-                          ),
-                        ),
-                        onTap: () => Navigator.of(sheetContext).pop(zone),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    final String? selected = await showTimezonePickerSheet(
+      context,
+      current: _timezoneController.text.trim(),
     );
 
     if (selected != null && mounted) {
@@ -189,8 +105,6 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Brightness brightness = theme.brightness;
     final User? authUser = context.watch<AuthBloc>().state.user;
 
     return BlocBuilder<ProfileCubit, ProfileState>(
@@ -231,71 +145,12 @@ class _EditProfileViewState extends State<_EditProfileView> {
                           ),
                           const SizedBox(height: 16),
                         ],
-                        Container(
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            color: AppColors.cardBackground(brightness),
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: AppColors.cardBorder(brightness),
-                            ),
-                            boxShadow: brightness == Brightness.light
-                                ? const <BoxShadow>[
-                                    BoxShadow(
-                                      color: Color(0x0A0F172A),
-                                      blurRadius: 24,
-                                      offset: Offset(0, 6),
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: <Widget>[
-                              Text(
-                                'Informasi Pribadi',
-                                style: context.typography.sectionTitle,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Nama akan ditampilkan di dashboard dan laporan.',
-                                style: context.typography.cardSubtitle,
-                              ),
-                              const SizedBox(height: 18),
-                              AppTextField(
-                                controller: _nameController,
-                                label: 'Nama lengkap',
-                                hint: 'Masukkan nama lengkap',
-                                prefixIcon: Icons.person_outline,
-                                enabled: !state.saving,
-                                textCapitalization: TextCapitalization.words,
-                                textInputAction: TextInputAction.next,
-                                validator: validateName,
-                              ),
-                              const SizedBox(height: 16),
-                              AppTextField(
-                                controller: _emailController,
-                                label: 'Alamat email',
-                                prefixIcon: Icons.alternate_email,
-                                enabled: false,
-                                helperText: 'Email terhubung dengan akun dan tidak dapat diubah.',
-                              ),
-                              const SizedBox(height: 16),
-                              AppTextField(
-                                controller: _timezoneController,
-                                label: 'Zona waktu',
-                                hint: 'Pilih zona waktu',
-                                prefixIcon: Icons.public,
-                                enabled: !state.saving,
-                                readOnly: true,
-                                onTap: state.saving ? null : _pickTimezone,
-                                suffixIcon: Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
+                        ProfileInfoCard(
+                          nameController: _nameController,
+                          emailController: _emailController,
+                          timezoneController: _timezoneController,
+                          saving: state.saving,
+                          onPickTimezone: _pickTimezone,
                         ),
                         const SizedBox(height: 22),
                         PrimaryButton(

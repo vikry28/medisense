@@ -93,19 +93,23 @@ class AlertsCubit extends Cubit<AlertsState> {
 
   final AlertsRepository _repository;
   late final StreamSubscription<AlertModel> _liveSubscription;
+  int _loadToken = 0;
 
   Future<void> load() async {
-    emit(state.copyWith(status: AlertsStatus.loading, clearError: true));
+    if (isClosed) return;
+    final int token = ++_loadToken;
+    _emit(state.copyWith(status: AlertsStatus.loading, clearError: true));
     try {
       final PageResult<AlertModel> page = await _repository.list(
         status: state.filter.wire,
         parameter: state.parameter,
         limit: AppConfig.pageSize,
       );
+      if (isClosed || token != _loadToken) return;
       final int unread = state.filter == AlertsFilter.unread
           ? page.items.where((AlertModel alert) => alert.isUnread).length
           : state.unreadCount;
-      emit(
+      _emit(
         state.copyWith(
           status: AlertsStatus.ready,
           alerts: page.items,
@@ -117,7 +121,8 @@ class AlertsCubit extends Cubit<AlertsState> {
         ),
       );
     } on Object catch (error) {
-      emit(
+      if (isClosed || token != _loadToken) return;
+      _emit(
         state.copyWith(
           status: state.alerts.isEmpty
               ? AlertsStatus.error
@@ -139,7 +144,7 @@ class AlertsCubit extends Cubit<AlertsState> {
         limit: AppConfig.pageSize,
       );
       if (isClosed) return;
-      emit(
+      _emit(
         state.copyWith(
           unreadCount: page.items.length,
           unreadCapped: page.hasMore || page.items.length >= AppConfig.pageSize,
@@ -151,20 +156,25 @@ class AlertsCubit extends Cubit<AlertsState> {
   }
 
   Future<void> loadMore() async {
-    if (!state.hasMore ||
+    if (isClosed ||
+        !state.hasMore ||
         state.loadingMore ||
         state.nextCursor == null ||
         state.status == AlertsStatus.loading) {
       return;
     }
-    emit(state.copyWith(loadingMore: true, clearError: true));
+    final int token = _loadToken;
+    final AlertsFilter filter = state.filter;
+    final AlertParameter? parameter = state.parameter;
+    _emit(state.copyWith(loadingMore: true, clearError: true));
     try {
       final PageResult<AlertModel> page = await _repository.list(
-        status: state.filter.wire,
-        parameter: state.parameter,
+        status: filter.wire,
+        parameter: parameter,
         cursor: state.nextCursor,
         limit: AppConfig.pageSize,
       );
+      if (isClosed || token != _loadToken || state.filter != filter) return;
       final Set<String> seen = state.alerts
           .map((AlertModel alert) => alert.id)
           .toSet();
@@ -172,7 +182,7 @@ class AlertsCubit extends Cubit<AlertsState> {
         ...state.alerts,
         ...page.items.where((AlertModel alert) => seen.add(alert.id)),
       ];
-      emit(
+      _emit(
         state.copyWith(
           alerts: merged,
           hasMore: page.hasMore,
@@ -182,7 +192,8 @@ class AlertsCubit extends Cubit<AlertsState> {
         ),
       );
     } on Object catch (error) {
-      emit(
+      if (isClosed || token != _loadToken) return;
+      _emit(
         state.copyWith(
           loadingMore: false,
           error: describeError(error, fallback: 'Could not load more alerts.'),
@@ -192,14 +203,14 @@ class AlertsCubit extends Cubit<AlertsState> {
   }
 
   Future<void> setFilter(AlertsFilter filter) async {
-    if (filter == state.filter) return;
-    emit(state.copyWith(filter: filter, clearError: true));
+    if (isClosed || filter == state.filter) return;
+    _emit(state.copyWith(filter: filter, clearError: true));
     await load();
   }
 
   Future<void> setParameter(AlertParameter? parameter) async {
-    if (parameter == state.parameter) return;
-    emit(
+    if (isClosed || parameter == state.parameter) return;
+    _emit(
       state.copyWith(
         parameter: parameter,
         clearParameter: parameter == null,
@@ -224,7 +235,8 @@ class AlertsCubit extends Cubit<AlertsState> {
       status: AlertStatus.read,
       readAt: DateTime.now().toUtc(),
     );
-    emit(
+    if (isClosed) return;
+    _emit(
       state.copyWith(
         alerts: updated,
         unreadCount: math.max(0, previousUnread - 1),
@@ -233,16 +245,18 @@ class AlertsCubit extends Cubit<AlertsState> {
 
     try {
       final AlertModel saved = await _repository.markRead(alertId);
+      if (isClosed) return;
       final int current = state.alerts.indexWhere(
         (AlertModel alert) => alert.id == alertId,
       );
       if (current >= 0) {
         final List<AlertModel> synced = List<AlertModel>.of(state.alerts);
         synced[current] = saved;
-        emit(state.copyWith(alerts: synced));
+        _emit(state.copyWith(alerts: synced));
       }
     } on Object catch (error) {
-      emit(
+      if (isClosed) return;
+      _emit(
         state.copyWith(
           alerts: previous,
           unreadCount: previousUnread,
@@ -253,12 +267,13 @@ class AlertsCubit extends Cubit<AlertsState> {
   }
 
   Future<void> markAllRead() async {
-    if (state.unreadCount == 0 || state.mutating) return;
-    emit(state.copyWith(mutating: true, clearError: true));
+    if (isClosed || state.unreadCount == 0 || state.mutating) return;
+    _emit(state.copyWith(mutating: true, clearError: true));
     try {
       await _repository.markAllRead();
+      if (isClosed) return;
       final DateTime now = DateTime.now().toUtc();
-      emit(
+      _emit(
         state.copyWith(
           alerts: state.alerts
               .map(
@@ -273,7 +288,8 @@ class AlertsCubit extends Cubit<AlertsState> {
         ),
       );
     } on Object catch (error) {
-      emit(
+      if (isClosed) return;
+      _emit(
         state.copyWith(
           mutating: false,
           error: describeError(error, fallback: 'Could not update alerts.'),
@@ -283,14 +299,15 @@ class AlertsCubit extends Cubit<AlertsState> {
   }
 
   void clearError() {
-    if (state.error == null) return;
-    emit(state.copyWith(clearError: true));
+    if (isClosed || state.error == null) return;
+    _emit(state.copyWith(clearError: true));
   }
 
   /// Drops the inbox and badge when the signed-in user changes.
   void reset() {
     if (isClosed) return;
-    emit(const AlertsState());
+    _loadToken++;
+    _emit(const AlertsState());
   }
 
   void _onLiveAlert(AlertModel alert) {
@@ -307,7 +324,7 @@ class AlertsCubit extends Cubit<AlertsState> {
         (state.filter == AlertsFilter.all || alert.isUnread) &&
         (state.parameter == null || state.parameter == alert.parameter);
 
-    emit(
+    _emit(
       state.copyWith(
         status: AlertsStatus.ready,
         alerts: matchesFilter
@@ -316,6 +333,10 @@ class AlertsCubit extends Cubit<AlertsState> {
         unreadCount: unread,
       ),
     );
+  }
+
+  void _emit(AlertsState next) {
+    if (!isClosed) emit(next);
   }
 
   @override

@@ -45,7 +45,7 @@ class ProfileCubit extends Cubit<ProfileState> {
   }
 
   Future<bool> update({String? name, String? timezone}) async {
-    if (state.saving) return false;
+    if (isClosed || state.saving) return false;
     emit(state.copyWith(saving: true, clearError: true, clearInfo: true));
     try {
       final User user = await _repository.update(
@@ -72,7 +72,7 @@ class ProfileCubit extends Cubit<ProfileState> {
   }
 
   void clearFeedback() {
-    if (state.error == null && state.info == null) return;
+    if (isClosed || (state.error == null && state.info == null)) return;
     emit(state.copyWith(clearError: true, clearInfo: true));
   }
 }

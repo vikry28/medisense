@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:medisense_app/core/models/device.dart';
 import 'package:medisense_app/core/models/measurement.dart';
 import 'package:medisense_app/core/models/user.dart';
-import 'package:medisense_app/core/realtime/realtime_service.dart';
+import 'package:medisense_app/core/service/realtime_service.dart';
 import 'package:medisense_app/core/storage/cache_store.dart';
 import 'package:medisense_app/core/ui/app_theme.dart';
 import 'package:medisense_app/core/ui/widgets/app_header.dart';
@@ -83,7 +83,8 @@ void main() {
     ];
 
     when(() => authBloc.state).thenReturn(AuthState.authenticated(user));
-    when(() => authBloc.stream).thenAnswer((_) => const Stream<AuthState>.empty());
+    when(() => authBloc.stream)
+        .thenAnswer((_) => const Stream<AuthState>.empty());
     when(() => realtimeService.deviceStatuses)
         .thenAnswer((_) => const Stream<DeviceStatusEvent>.empty());
     when(() => cacheStore.read(any())).thenAnswer((_) async => null);
@@ -136,41 +137,45 @@ void main() {
     );
   }
 
-  testWidgets('DevicesPage renders My Devices showcase cards and Connect button', (
-    WidgetTester tester,
-  ) async {
-    tester.view.physicalSize = const Size(420, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'DevicesPage renders My Devices showcase cards and Connect button',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(420, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(wrap(const DevicesPage()));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(wrap(const DevicesPage()));
+      await tester.pumpAndSettle();
 
-    expect(find.byType(AppHeader), findsOneWidget);
-    expect(find.text('My Devices'), findsOneWidget);
-    expect(find.text('Index Scale Pro'), findsOneWidget);
-    expect(find.text('Pulse Pro Mini'), findsOneWidget);
-    // Only shown inside the offline device card (Pulse Pro Mini), not the online one.
-    expect(find.text('Connect New Device'), findsOneWidget);
-    expect(find.text('Oxygen'), findsNWidgets(2));
-    expect(find.text('Pulse'), findsNWidgets(2));
-  });
+      expect(find.byType(AppHeader), findsOneWidget);
+      expect(find.text('My Devices'), findsOneWidget);
+      expect(find.text('Index Scale Pro'), findsOneWidget);
+      expect(find.text('Pulse Pro Mini'), findsOneWidget);
+      // Only shown inside the offline device card (Pulse Pro Mini), not the online one.
+      expect(find.text('Connect New Device'), findsOneWidget);
+      expect(find.text('Oxygen'), findsNWidgets(2));
+      expect(find.text('Pulse'), findsNWidgets(2));
+    },
+  );
 
-  testWidgets('PairDevicePage renders hero image, dark card, and Connect slider in dark mode', (
-    WidgetTester tester,
-  ) async {
-    tester.view.physicalSize = const Size(420, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'PairDevicePage renders hero image, dark card, and Connect slider in dark mode',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(420, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(wrap(const PairDevicePage(), theme: AppTheme.dark()));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        wrap(const PairDevicePage(), theme: AppTheme.dark()),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.byType(AppHeader), findsOneWidget);
-    expect(find.text('Pulse Pro Mini'), findsOneWidget);
-    expect(find.text('Pulse and Oxygen Saturation'), findsOneWidget);
-    expect(find.text('Pair Device'), findsOneWidget);
-    expect(find.byType(SlideToStartButton), findsOneWidget);
-    expect(find.byIcon(Icons.bluetooth), findsOneWidget);
-  });
+      expect(find.byType(AppHeader), findsOneWidget);
+      expect(find.text('Pulse Pro Mini'), findsOneWidget);
+      expect(find.text('Pulse and Oxygen Saturation'), findsOneWidget);
+      expect(find.text('Pair Device'), findsOneWidget);
+      expect(find.byType(SlideToStartButton), findsOneWidget);
+      expect(find.byIcon(Icons.bluetooth), findsOneWidget);
+    },
+  );
 }

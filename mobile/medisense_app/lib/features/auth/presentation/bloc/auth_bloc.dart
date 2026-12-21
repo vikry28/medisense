@@ -43,18 +43,21 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthState.restoring());
     try {
       final user = await _repository.restoreSession();
+      if (isClosed) return;
       if (user == null) {
         emit(AuthState.unauthenticated());
       } else {
         emit(AuthState.authenticated(user));
       }
     } on AppException catch (error) {
+      if (isClosed) return;
       emit(
         AuthState.unauthenticated(
           message: error.isOffline ? error.userMessage : null,
         ),
       );
     } on Object {
+      if (isClosed) return;
       emit(AuthState.unauthenticated());
     }
   }
@@ -73,6 +76,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } on Object {
       // Local state is cleared regardless of the network result.
     }
+    if (isClosed) return;
     emit(AuthState.unauthenticated(message: event.message));
   }
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app_theme.dart';
 import '../app_typography.dart';
 
 /// Bordered surface used to group related content.
@@ -54,12 +55,31 @@ class SectionCard extends StatelessWidget {
       ),
     );
 
-    final Card card = Card(child: content);
-    if (onTap == null) return card;
+    final Brightness brightness = Theme.of(context).brightness;
+    final bool isDark = brightness == Brightness.dark;
 
-    return Card(
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.cardBackground(brightness),
+        borderRadius: AppRadii.cardBorder,
+        border: Border.all(color: AppColors.cardBorder(brightness)),
+        boxShadow: isDark
+            ? null
+            : const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x0A0F172A),
+                  blurRadius: 20,
+                  offset: Offset(0, 6),
+                ),
+              ],
+      ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(onTap: onTap, child: content),
+      child: Material(
+        color: Colors.transparent,
+        child: onTap == null
+            ? content
+            : InkWell(onTap: onTap, child: content),
+      ),
     );
   }
 }

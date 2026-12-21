@@ -1,6 +1,6 @@
 import '../../../core/models/alert.dart';
 import '../../../core/network/api_client.dart';
-import '../../../core/realtime/realtime_service.dart';
+import '../../../core/service/realtime_service.dart';
 import '../../../core/utils/json_utils.dart';
 import '../domain/alerts_repository.dart';
 

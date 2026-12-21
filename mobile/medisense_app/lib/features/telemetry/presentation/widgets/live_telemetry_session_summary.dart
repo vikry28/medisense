@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/ui/app_theme.dart';
 import '../../../../core/ui/app_typography.dart';
 
 class LiveTelemetrySessionSummary extends StatelessWidget {
@@ -19,21 +20,26 @@ class LiveTelemetrySessionSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Brightness brightness = Theme.of(context).brightness;
+    final bool isDark = brightness == Brightness.dark;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-          boxShadow: const <BoxShadow>[
-            BoxShadow(
-              color: Color(0x0F172A14),
-              blurRadius: 30,
-              offset: Offset(0, 8),
-            ),
-          ],
+          color: AppColors.cardBackground(brightness),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.cardBorder(brightness)),
+          boxShadow: isDark
+              ? null
+              : const <BoxShadow>[
+                  BoxShadow(
+                    color: Color(0x0A0F172A),
+                    blurRadius: 20,
+                    offset: Offset(0, 6),
+                  ),
+                ],
         ),
         child: Row(
           children: <Widget>[

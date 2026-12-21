@@ -63,13 +63,15 @@ class LoginCubit extends Cubit<LoginState> {
     Future<User> Function() action, {
     String? email,
   }) async {
-    if (state.submitting) return;
+    if (isClosed || state.submitting) return;
     emit(LoginState(submitting: true, method: method));
 
     try {
       final User user = await action();
+      if (isClosed) return;
       emit(LoginState(user: user, method: method));
     } on AppException catch (error) {
+      if (isClosed) return;
       if (method == LoginMethod.password && error.isEmailNotVerified) {
         emit(
           LoginState(
@@ -84,6 +86,20 @@ class LoginCubit extends Cubit<LoginState> {
 
       final String? message = _messageFor(error, method);
       emit(LoginState(method: method, error: message));
+    } on Object {
+      if (isClosed) return;
+      emit(LoginState(method: method, error: _fallbackFor(method)));
+    }
+  }
+
+  String _fallbackFor(LoginMethod method) {
+    switch (method) {
+      case LoginMethod.password:
+        return 'Login gagal. Coba lagi.';
+      case LoginMethod.google:
+        return 'Login Google gagal. Coba lagi.';
+      case LoginMethod.passkey:
+        return 'Login biometrik gagal. Coba lagi.';
     }
   }
 
@@ -120,7 +136,7 @@ class LoginCubit extends Cubit<LoginState> {
   }
 
   void clearError() {
-    if (state.error == null) return;
+    if (isClosed || state.error == null) return;
     emit(
       LoginState(
         method: state.method,

@@ -17,6 +17,7 @@ import '../widgets/live_telemetry_controls.dart';
 import '../widgets/live_telemetry_session_summary.dart';
 import '../widgets/live_telemetry_vitals_section.dart';
 import '../widgets/live_telemetry_waveform_card.dart';
+import '../widgets/telemetry_ai_section.dart';
 
 class LiveTelemetryPage extends StatelessWidget {
   const LiveTelemetryPage({super.key});
@@ -176,6 +177,8 @@ class _LiveTelemetryViewState extends State<_LiveTelemetryView> {
                     duration: state.sessionDuration,
                     packetCount: state.packetCount,
                   ),
+                  const SizedBox(height: 12),
+                  TelemetryAiSection(measurement: state.measurement),
                 ],
               );
             },

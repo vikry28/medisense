@@ -4,9 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/logging/firebase_bootstrap.dart';
 import '../core/ui/widgets/onboarding_gate.dart';
-import '../core/push/push_service.dart';
-import '../core/realtime/realtime_service.dart';
+import '../core/service/push_service.dart';
+import '../core/service/realtime_service.dart';
 import '../core/ui/app_theme.dart';
 import '../core/ui/theme_cubit.dart';
 import '../features/alerts/presentation/cubit/alerts_cubit.dart';
@@ -62,12 +63,15 @@ class _MediSenseAppState extends State<MediSenseApp> {
     _lastStatus = state.status;
 
     if (signedIn) {
+      unawaited(FirebaseBootstrap.setUserId(state.user?.id));
+      unawaited(FirebaseBootstrap.logEvent('login'));
       // Register the FCM token now that an authenticated session exists.
       unawaited(getIt<PushService>().onSignedIn());
     }
 
     if (!signedOut) return;
 
+    unawaited(FirebaseBootstrap.setUserId(null));
     unawaited(getIt<PushService>().onSignedOut());
     // Drop per-user live state so the next sign-in starts clean.
     getIt<RealtimeService>().disconnect();

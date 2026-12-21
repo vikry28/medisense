@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 
+import '../../core/service/medisense_ai_service.dart';
 import '../../core/config/app_config.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/auth_interceptor.dart';
@@ -11,9 +12,9 @@ import '../../core/network/session_manager.dart';
 import '../../core/network/token_store.dart';
 import '../../core/ui/widgets/onboarding_gate.dart';
 import '../../core/permissions/notification_permission.dart';
-import '../../core/push/push_service.dart';
-import '../../core/push/push_token_registrar.dart';
-import '../../core/realtime/realtime_service.dart';
+import '../../core/service/push_service.dart';
+import '../../core/service/push_token_registrar.dart';
+import '../../core/service/realtime_service.dart';
 import '../../core/storage/cache_store.dart';
 import '../../core/ui/theme_cubit.dart';
 import '../../features/alerts/data/alerts_repository_impl.dart';
@@ -120,6 +121,7 @@ Future<void> configureDependencies() async {
   getIt.registerSingleton<EcgRepository>(ecgRepository);
   getIt.registerSingleton<AlertsRepository>(alertsRepository);
   getIt.registerSingleton<ProfileRepository>(profileRepository);
+  getIt.registerLazySingleton<MediSenseAiService>(() => MediSenseAiService());
 
   getIt.registerSingleton<DevicesCubit>(
     DevicesCubit(

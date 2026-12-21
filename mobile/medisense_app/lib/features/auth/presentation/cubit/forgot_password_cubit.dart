@@ -54,7 +54,7 @@ class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
   final AuthRepository _repository;
 
   Future<void> submit(String email) async {
-    if (state.submitting) return;
+    if (isClosed || state.submitting) return;
     emit(
       state.copyWith(
         status: ForgotPasswordStatus.submitting,
@@ -64,6 +64,7 @@ class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
     );
     try {
       await _repository.requestPasswordReset(email: email.trim());
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: ForgotPasswordStatus.codeSent,
@@ -71,6 +72,7 @@ class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: ForgotPasswordStatus.failure,
@@ -78,6 +80,7 @@ class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
         ),
       );
     } on Object {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: ForgotPasswordStatus.failure,
@@ -92,7 +95,7 @@ class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
     required String code,
     required String newPassword,
   }) async {
-    if (state.submitting) return;
+    if (isClosed || state.submitting) return;
     emit(
       state.copyWith(
         status: ForgotPasswordStatus.submitting,
@@ -106,6 +109,7 @@ class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
         code: code.trim(),
         newPassword: newPassword,
       );
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: ForgotPasswordStatus.resetSuccess,
@@ -113,6 +117,7 @@ class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: ForgotPasswordStatus.failure,
@@ -120,6 +125,7 @@ class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
         ),
       );
     } on Object {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: ForgotPasswordStatus.failure,

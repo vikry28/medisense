@@ -1,4 +1,3 @@
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -6,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:go_router/go_router.dart';
 
 import '../config/app_config.dart';
+import '../logging/firebase_bootstrap.dart';
 import '../logging/app_logger.dart';
 import '../permissions/notification_permission.dart';
 import 'push_token_registrar.dart';
@@ -48,7 +48,11 @@ class PushService {
     }
 
     try {
-      await Firebase.initializeApp();
+      await FirebaseBootstrap.initialize();
+      if (!FirebaseBootstrap.isInitialized) {
+        AppLogger.warning('Push messaging unavailable; Firebase is not ready.');
+        return;
+      }
       FirebaseMessaging.onBackgroundMessage(_onBackgroundMessage);
 
       final FirebaseMessaging messaging = FirebaseMessaging.instance;

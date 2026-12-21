@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/realtime/realtime_service.dart';
+import '../../core/service/realtime_service.dart';
 import '../../core/ui/widgets/floating_bottom_bar.dart';
 import '../../features/alerts/presentation/cubit/alerts_cubit.dart';
 import '../../features/devices/presentation/cubit/devices_cubit.dart';

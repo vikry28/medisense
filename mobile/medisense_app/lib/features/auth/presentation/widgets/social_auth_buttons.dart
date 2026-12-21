@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 enum SocialAuthProvider { google, apple, biometric }
 
-/// Alternative sign-in options from the HTML design.
 class SocialAuthButtons extends StatelessWidget {
   const SocialAuthButtons({
     super.key,

@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/logging/app_exception.dart';
 import '../../../../core/models/device.dart';
-import '../../../../core/realtime/realtime_service.dart';
+import '../../../../core/service/realtime_service.dart';
 import '../../../../core/storage/cache_store.dart';
 import '../../domain/devices_repository.dart';
 
@@ -74,28 +74,34 @@ class DevicesCubit extends Cubit<DevicesState> {
   final CacheStore _cache;
   late final StreamSubscription<DeviceStatusEvent> _statusSubscription;
 
-  Future<void> load() async {
-    emit(state.copyWith(status: DevicesStatus.loading, clearError: true));
+  int _loadToken = 0;
 
-    final storedSelection = await _readStoredSelection();
-    final cached = await _devices.cached();
-    if (cached != null && cached.isNotEmpty) {
-      emit(
-        state.copyWith(
-          status: DevicesStatus.ready,
-          devices: cached,
-          selectedDeviceId: _resolveSelection(
-            cached,
-            state.selectedDeviceId ?? storedSelection,
-          ),
-          fromCache: true,
-        ),
-      );
-    }
+  Future<void> load() async {
+    if (isClosed) return;
+    final int token = ++_loadToken;
+    _emit(state.copyWith(status: DevicesStatus.loading, clearError: true));
 
     try {
+      final String? storedSelection = await _readStoredSelection();
+      final cached = await _devices.cached();
+      if (isClosed || token != _loadToken) return;
+      if (cached != null && cached.isNotEmpty) {
+        _emit(
+          state.copyWith(
+            status: DevicesStatus.ready,
+            devices: cached,
+            selectedDeviceId: _resolveSelection(
+              cached,
+              state.selectedDeviceId ?? storedSelection,
+            ),
+            fromCache: true,
+          ),
+        );
+      }
+
       final devices = await _devices.list();
-      emit(
+      if (isClosed || token != _loadToken) return;
+      _emit(
         state.copyWith(
           status: DevicesStatus.ready,
           devices: devices,
@@ -109,8 +115,9 @@ class DevicesCubit extends Cubit<DevicesState> {
       );
       await _persistSelection(state.selectedDeviceId);
     } on Object catch (error) {
-      final hasData = state.devices.isNotEmpty;
-      emit(
+      if (isClosed || token != _loadToken) return;
+      final bool hasData = state.devices.isNotEmpty;
+      _emit(
         state.copyWith(
           status: hasData ? DevicesStatus.ready : DevicesStatus.error,
           error: _message(error, fallback: 'Could not load your devices.'),
@@ -128,18 +135,20 @@ class DevicesCubit extends Cubit<DevicesState> {
     String? pairingCode,
     String? name,
   }) async {
-    emit(state.copyWith(mutating: true, clearError: true));
+    if (isClosed || state.mutating) return null;
+    _emit(state.copyWith(mutating: true, clearError: true));
     try {
       final device = await _devices.pair(
         deviceCode: deviceCode,
         pairingCode: pairingCode,
         name: name,
       );
+      if (isClosed) return device;
       final devices = <Device>[
         ...state.devices.where((item) => item.id != device.id),
         device,
       ];
-      emit(
+      _emit(
         state.copyWith(
           status: DevicesStatus.ready,
           devices: devices,
@@ -151,40 +160,48 @@ class DevicesCubit extends Cubit<DevicesState> {
       await _persistSelection(device.id);
       return device;
     } on Object catch (error) {
-      emit(state.copyWith(mutating: false, error: _message(error)));
+      if (isClosed) return null;
+      _emit(state.copyWith(mutating: false, error: _message(error)));
       return null;
     }
   }
 
   Future<bool> rename(String deviceId, String name) async {
-    emit(state.copyWith(mutating: true, clearError: true));
+    if (isClosed || state.mutating) return false;
+    _emit(state.copyWith(mutating: true, clearError: true));
     try {
       final updated = await _devices.rename(deviceId: deviceId, name: name);
+      if (isClosed) return true;
       final devices = state.devices
           .map((device) {
             if (device.id != deviceId) return device;
             return device.merge(updated);
           })
           .toList(growable: false);
-      emit(state.copyWith(devices: devices, mutating: false, fromCache: false));
+      _emit(
+        state.copyWith(devices: devices, mutating: false, fromCache: false),
+      );
       return true;
     } on Object catch (error) {
-      emit(state.copyWith(mutating: false, error: _message(error)));
+      if (isClosed) return false;
+      _emit(state.copyWith(mutating: false, error: _message(error)));
       return false;
     }
   }
 
   Future<bool> unpair(String deviceId) async {
-    emit(state.copyWith(mutating: true, clearError: true));
+    if (isClosed || state.mutating) return false;
+    _emit(state.copyWith(mutating: true, clearError: true));
     try {
       await _devices.unpair(deviceId);
+      if (isClosed) return true;
       final devices = state.devices
           .where((device) => device.id != deviceId)
           .toList(growable: false);
       final selection = state.selectedDeviceId == deviceId
           ? _resolveSelection(devices, null)
           : state.selectedDeviceId;
-      emit(
+      _emit(
         state.copyWith(
           devices: devices,
           selectedDeviceId: selection,
@@ -196,38 +213,44 @@ class DevicesCubit extends Cubit<DevicesState> {
       await _persistSelection(selection);
       return true;
     } on Object catch (error) {
-      emit(state.copyWith(mutating: false, error: _message(error)));
+      if (isClosed) return false;
+      _emit(state.copyWith(mutating: false, error: _message(error)));
       return false;
     }
   }
 
   Future<PairingCode?> generatePairingCode(String deviceId) async {
+    if (isClosed) return null;
     try {
-      return await _devices.generatePairingCode(deviceId);
+      final PairingCode code = await _devices.generatePairingCode(deviceId);
+      return isClosed ? null : code;
     } on Object catch (error) {
-      emit(state.copyWith(error: _message(error)));
+      if (isClosed) return null;
+      _emit(state.copyWith(error: _message(error)));
       return null;
     }
   }
 
   Future<void> select(String deviceId) async {
-    if (state.selectedDeviceId == deviceId) return;
-    emit(state.copyWith(selectedDeviceId: deviceId));
+    if (isClosed || state.selectedDeviceId == deviceId) return;
+    _emit(state.copyWith(selectedDeviceId: deviceId));
     await _persistSelection(deviceId);
   }
 
   void clearError() {
-    if (state.error == null) return;
-    emit(state.copyWith(clearError: true));
+    if (isClosed || state.error == null) return;
+    _emit(state.copyWith(clearError: true));
   }
 
   /// Drops the cached session scope when the signed-in user changes.
   void reset() {
     if (isClosed) return;
-    emit(const DevicesState());
+    _loadToken++;
+    _emit(const DevicesState());
   }
 
   void _applyStatusEvent(DeviceStatusEvent event) {
+    if (isClosed) return;
     final index = state.devices.indexWhere(
       (device) => device.id == event.deviceId,
     );
@@ -238,7 +261,7 @@ class DevicesCubit extends Cubit<DevicesState> {
       status: event.status,
       lastSeenAt: event.lastSeenAt,
     );
-    emit(state.copyWith(devices: devices));
+    _emit(state.copyWith(devices: devices));
   }
 
   String? _resolveSelection(List<Device> devices, String? preferred) {
@@ -253,13 +276,27 @@ class DevicesCubit extends Cubit<DevicesState> {
   }
 
   Future<String?> _readStoredSelection() async {
-    final cached = await _cache.read(_selectionKey);
-    final value = cached?.asMap['deviceId'];
-    return value is String && value.isNotEmpty ? value : null;
+    try {
+      final cached = await _cache.read(_selectionKey);
+      final value = cached?.asMap['deviceId'];
+      return value is String && value.isNotEmpty ? value : null;
+    } on Object {
+      return null;
+    }
   }
 
-  Future<void> _persistSelection(String? deviceId) {
-    return _cache.write(_selectionKey, <String, dynamic>{'deviceId': deviceId});
+  Future<void> _persistSelection(String? deviceId) async {
+    try {
+      await _cache.write(_selectionKey, <String, dynamic>{
+        'deviceId': deviceId,
+      });
+    } on Object {
+      // A failed preference write must not break device management.
+    }
+  }
+
+  void _emit(DevicesState next) {
+    if (!isClosed) emit(next);
   }
 
   String _message(Object error, {String fallback = 'Something went wrong.'}) {

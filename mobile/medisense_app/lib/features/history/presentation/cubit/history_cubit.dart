@@ -129,9 +129,12 @@ class HistoryCubit extends Cubit<HistoryState> {
 
   final MeasurementsRepository _repository;
   String? _deviceId;
+  int _loadToken = 0;
 
   Future<void> load({String? deviceId}) async {
+    if (isClosed) return;
     _deviceId = deviceId;
+    final int token = ++_loadToken;
     final HistoryRange range = state.range;
     final MeasurementParameter parameter = state.parameter;
     final DateTime? customFrom = state.customFrom;
@@ -161,6 +164,7 @@ class HistoryCubit extends Cubit<HistoryState> {
         ],
       );
       if (isClosed ||
+          token != _loadToken ||
           !_isCurrent(range, parameter, customFrom, customTo, deviceId)) {
         return;
       }
@@ -181,6 +185,7 @@ class HistoryCubit extends Cubit<HistoryState> {
       );
     } on Object catch (error) {
       if (isClosed ||
+          token != _loadToken ||
           !_isCurrent(range, parameter, customFrom, customTo, deviceId)) {
         return;
       }
@@ -196,12 +201,13 @@ class HistoryCubit extends Cubit<HistoryState> {
   Future<void> refresh() => load(deviceId: _deviceId);
 
   Future<void> setRange(HistoryRange range) async {
-    if (range == state.range && !state.usesCustomRange) return;
+    if (isClosed || (range == state.range && !state.usesCustomRange)) return;
     emit(state.copyWith(range: range, clearCustomRange: true));
     await load(deviceId: _deviceId);
   }
 
   Future<void> setCustomRange(DateTime from, DateTime to) async {
+    if (isClosed) return;
     final DateTime fromUtc = from.toUtc();
     final DateTime toUtc = to.toUtc();
     if (state.customFrom == fromUtc && state.customTo == toUtc) return;
@@ -215,6 +221,7 @@ class HistoryCubit extends Cubit<HistoryState> {
     required MeasurementParameter parameter,
     required HistoryRange range,
   }) async {
+    if (isClosed) return;
     final bool unchanged =
         parameter == state.parameter &&
         range == state.range &&
@@ -237,6 +244,7 @@ class HistoryCubit extends Cubit<HistoryState> {
     required DateTime from,
     required DateTime to,
   }) async {
+    if (isClosed) return;
     final DateTime fromUtc = from.toUtc();
     final DateTime toUtc = to.toUtc();
     final bool unchanged =
@@ -257,7 +265,7 @@ class HistoryCubit extends Cubit<HistoryState> {
   }
 
   Future<void> setParameter(MeasurementParameter parameter) async {
-    if (parameter == state.parameter) return;
+    if (isClosed || parameter == state.parameter) return;
     emit(state.copyWith(parameter: parameter));
     await load(deviceId: _deviceId);
   }

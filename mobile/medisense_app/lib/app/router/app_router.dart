@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/logging/firebase_bootstrap.dart';
 import '../../core/ui/widgets/onboarding_gate.dart';
 import '../../core/ui/app_theme.dart';
 import '../../core/ui/widgets/empty_state.dart';
+import '../../core/models/alert.dart';
+import '../../features/ai/presentation/pages/ai_assistant_page.dart';
 import '../../features/alerts/presentation/pages/alert_config_page.dart';
 import '../../features/alerts/presentation/pages/alerts_page.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
@@ -40,6 +43,9 @@ GoRouter buildAppRouter({
     // initialLocation:
     //     '/dashboard', // TEMPORARY: Diarahkan langsung ke /dashboard
     initialLocation: '/splash',
+    observers: <NavigatorObserver>[
+      ?FirebaseBootstrap.analyticsObserver,
+    ],
     refreshListenable: _AuthRefresh(authBloc.stream, gate, onboardingGate),
     redirect: (BuildContext context, GoRouterState state) {
       // final AuthState auth = authBloc.state;
@@ -174,6 +180,15 @@ GoRouter buildAppRouter({
         name: 'device-detail',
         builder: (BuildContext context, GoRouterState state) =>
             DeviceDetailPage(deviceId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: '/ai',
+        name: 'ai-assistant',
+        builder: (BuildContext context, GoRouterState state) => AiAssistantPage(
+          initialAlert: state.extra is AlertModel
+              ? state.extra as AlertModel
+              : null,
+        ),
       ),
       GoRoute(
         path: '/search',

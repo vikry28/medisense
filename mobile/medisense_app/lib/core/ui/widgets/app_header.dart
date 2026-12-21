@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app_theme.dart';
+
 class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   const AppHeader({
     super.key,
@@ -126,9 +128,9 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
       ],
     );
 
-    if (backgroundColor != null) {
-      content = ColoredBox(color: backgroundColor!, child: content);
-    }
+    final Color resolvedBackground =
+        backgroundColor ?? AppColors.scaffoldBackground(theme.brightness);
+    content = ColoredBox(color: resolvedBackground, child: content);
 
     return content;
   }
@@ -143,11 +145,11 @@ class AppHeaderIconAction extends StatelessWidget {
     required this.tooltip,
     this.showDot = false,
     this.size = 40,
-    this.iconSize = 20,
+    this.iconSize = 18,
     this.backgroundColor,
     this.iconColor,
     this.borderColor,
-    this.borderRadius = 16,
+    this.borderRadius = 999,
     this.dotColor = const Color(0xFFEF4444),
   });
 
@@ -168,15 +170,9 @@ class AppHeaderIconAction extends StatelessWidget {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color resolvedBg =
         backgroundColor ??
-        (isDark ? const Color(0xFF131F2B) : Colors.white);
-    final Color resolvedIconColor =
-        iconColor ??
-        (isDark ? const Color(0xFFE2E8F0) : const Color(0xFF475569));
-    final Color resolvedBorder =
-        borderColor ??
-        (isDark
-            ? Colors.white.withValues(alpha: 0.08)
-            : const Color(0xFFF1F5F9));
+        (isDark ? const Color(0xFF1E2D3D) : const Color(0xFF22323A));
+    final Color resolvedIconColor = iconColor ?? Colors.white;
+    final Color resolvedBorder = borderColor ?? Colors.transparent;
 
     return Semantics(
       button: true,

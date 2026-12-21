@@ -42,7 +42,7 @@ class VerifyEmailCubit extends Cubit<VerifyEmailState> {
   final AuthRepository _repository;
 
   Future<void> submit({required String email, required String otp}) async {
-    if (state.submitting) return;
+    if (isClosed || state.submitting) return;
     emit(
       VerifyEmailState(
         submitting: true,
@@ -52,8 +52,10 @@ class VerifyEmailCubit extends Cubit<VerifyEmailState> {
 
     try {
       final user = await _repository.verifyEmail(email: email, otp: otp);
+      if (isClosed) return;
       emit(VerifyEmailState(user: user));
     } on AppException catch (error) {
+      if (isClosed) return;
       emit(
         VerifyEmailState(
           error: error.userMessage,
@@ -61,11 +63,20 @@ class VerifyEmailCubit extends Cubit<VerifyEmailState> {
           attemptsRemaining: error.attemptsRemaining,
         ),
       );
+    } on Object {
+      if (isClosed) return;
+      emit(
+        VerifyEmailState(
+          error: 'Verifikasi gagal. Coba lagi.',
+          resendAfterSeconds: state.resendAfterSeconds,
+          attemptsRemaining: state.attemptsRemaining,
+        ),
+      );
     }
   }
 
   Future<void> resend(String email) async {
-    if (state.resending) return;
+    if (isClosed || state.resending) return;
     emit(
       VerifyEmailState(
         resending: true,
@@ -76,6 +87,7 @@ class VerifyEmailCubit extends Cubit<VerifyEmailState> {
 
     try {
       final outcome = await _repository.resendVerification(email: email);
+      if (isClosed) return;
       emit(
         VerifyEmailState(
           info: 'A new code has been sent to $email.',
@@ -83,11 +95,21 @@ class VerifyEmailCubit extends Cubit<VerifyEmailState> {
         ),
       );
     } on AppException catch (error) {
+      if (isClosed) return;
       emit(
         VerifyEmailState(
           error: error.userMessage,
           resendAfterSeconds:
               error.retryAfterSeconds ?? state.resendAfterSeconds,
+          attemptsRemaining: state.attemptsRemaining,
+        ),
+      );
+    } on Object {
+      if (isClosed) return;
+      emit(
+        VerifyEmailState(
+          error: 'Gagal mengirim ulang kode. Coba lagi.',
+          resendAfterSeconds: state.resendAfterSeconds,
           attemptsRemaining: state.attemptsRemaining,
         ),
       );

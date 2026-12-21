@@ -95,8 +95,9 @@ void main() {
 
     expect(find.byType(AppHeader), findsOneWidget);
     expect(find.text('Profil'), findsOneWidget);
-    expect(find.text('Ralph Edwards'), findsNWidgets(2));
-    expect(find.text('Edit Profil'), findsOneWidget);
+    expect(find.text('Ralph Edwards'), findsOneWidget);
+    expect(find.text('Informasi Akun'), findsOneWidget);
+    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
     expect(find.text('Sistem'), findsOneWidget);
     expect(find.text('Terang'), findsOneWidget);
     expect(find.text('Gelap'), findsOneWidget);

@@ -21,6 +21,35 @@ class AppConfig {
     defaultValue: true,
   );
 
+  /// Individual Firebase products can be disabled without turning off FCM.
+  static const bool firebaseAppCheckEnabled = bool.fromEnvironment(
+    'FIREBASE_APP_CHECK_ENABLED',
+    defaultValue: true,
+  );
+
+  static const bool firebaseCrashlyticsEnabled = bool.fromEnvironment(
+    'FIREBASE_CRASHLYTICS_ENABLED',
+    defaultValue: true,
+  );
+
+  static const bool firebaseAnalyticsEnabled = bool.fromEnvironment(
+    'FIREBASE_ANALYTICS_ENABLED',
+    defaultValue: true,
+  );
+
+  static const bool firebasePerformanceEnabled = bool.fromEnvironment(
+    'FIREBASE_PERFORMANCE_ENABLED',
+    defaultValue: true,
+  );
+
+  /// Optional App Check debug token, registered in the Firebase console under
+  /// App Check → Apps → Manage debug tokens. Leave empty to use the token
+  /// printed in the debug log.
+  static const String firebaseAppCheckDebugToken = String.fromEnvironment(
+    'FIREBASE_APP_CHECK_DEBUG_TOKEN',
+    defaultValue: '',
+  );
+
   /// Web/server OAuth client ID. Android Credential Manager uses it to mint an
   /// ID token whose audience the backend can verify.
   static const String googleServerClientId = String.fromEnvironment(

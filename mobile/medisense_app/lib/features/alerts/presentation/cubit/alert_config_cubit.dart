@@ -75,15 +75,19 @@ class AlertConfigCubit extends Cubit<AlertConfigState> {
   final AlertsRepository _repository;
 
   Map<AlertParameter, AlertConfig> _original = <AlertParameter, AlertConfig>{};
+  int _loadToken = 0;
 
   Future<void> load() async {
-    emit(state.copyWith(status: AlertConfigStatus.loading, clearError: true));
+    if (isClosed) return;
+    final int token = ++_loadToken;
+    _emit(state.copyWith(status: AlertConfigStatus.loading, clearError: true));
     try {
       final List<AlertConfig> configs = await _repository.configs();
+      if (isClosed || token != _loadToken) return;
       _original = <AlertParameter, AlertConfig>{
         for (final AlertConfig config in configs) config.parameter: config,
       };
-      emit(
+      _emit(
         state.copyWith(
           status: AlertConfigStatus.ready,
           configs: configs,
@@ -92,7 +96,8 @@ class AlertConfigCubit extends Cubit<AlertConfigState> {
         ),
       );
     } on Object catch (error) {
-      emit(
+      if (isClosed || token != _loadToken) return;
+      _emit(
         state.copyWith(
           status: AlertConfigStatus.error,
           error: describeError(
@@ -130,28 +135,30 @@ class AlertConfigCubit extends Cubit<AlertConfigState> {
       (AlertConfig config) => config.parameter == parameter,
     );
     if (index < 0) return;
+    if (isClosed) return;
     final List<AlertConfig> updated = List<AlertConfig>.of(state.configs);
     updated[index] = transform(updated[index]);
-    emit(state.copyWith(configs: updated, clearError: true, clearInfo: true));
+    _emit(state.copyWith(configs: updated, clearError: true, clearInfo: true));
   }
 
   Future<bool> save() async {
-    if (state.saving || !state.isReady) return false;
+    if (isClosed || state.saving || !state.isReady) return false;
     final String? invalid = state.validationError;
     if (invalid != null) {
-      emit(state.copyWith(error: invalid));
+      _emit(state.copyWith(error: invalid));
       return false;
     }
 
-    emit(state.copyWith(saving: true, clearError: true, clearInfo: true));
+    _emit(state.copyWith(saving: true, clearError: true, clearInfo: true));
     try {
       final List<AlertConfig> saved = await _repository.updateConfigs(
         state.configs,
       );
+      if (isClosed) return true;
       _original = <AlertParameter, AlertConfig>{
         for (final AlertConfig config in saved) config.parameter: config,
       };
-      emit(
+      _emit(
         state.copyWith(
           status: AlertConfigStatus.ready,
           configs: saved.isEmpty ? state.configs : saved,
@@ -161,7 +168,8 @@ class AlertConfigCubit extends Cubit<AlertConfigState> {
       );
       return true;
     } on Object catch (error) {
-      emit(
+      if (isClosed) return false;
+      _emit(
         state.copyWith(
           saving: false,
           error: describeError(
@@ -175,8 +183,8 @@ class AlertConfigCubit extends Cubit<AlertConfigState> {
   }
 
   void reset() {
-    if (_original.isEmpty) return;
-    emit(
+    if (isClosed || _original.isEmpty) return;
+    _emit(
       state.copyWith(
         configs: AlertParameter.values
             .where(
@@ -191,7 +199,11 @@ class AlertConfigCubit extends Cubit<AlertConfigState> {
   }
 
   void clearFeedback() {
-    if (state.error == null && state.info == null) return;
-    emit(state.copyWith(clearError: true, clearInfo: true));
+    if (isClosed || (state.error == null && state.info == null)) return;
+    _emit(state.copyWith(clearError: true, clearInfo: true));
+  }
+
+  void _emit(AlertConfigState next) {
+    if (!isClosed) emit(next);
   }
 }

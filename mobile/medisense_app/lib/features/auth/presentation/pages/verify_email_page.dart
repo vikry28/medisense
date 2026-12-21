@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,11 +8,11 @@ import '../../../../app/di/service_locator.dart';
 import '../../../../core/ui/widgets/app_snackbar.dart';
 import '../../../../core/ui/widgets/error_banner.dart';
 import '../../../../core/ui/widgets/primary_button.dart';
-import '../../../../core/utils/validators.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../cubit/verify_email_cubit.dart';
 import '../widgets/auth_scaffold.dart';
+import '../widgets/verify_email_form.dart';
 
 class VerifyEmailPage extends StatelessWidget {
   const VerifyEmailPage({super.key, required this.email});
@@ -50,7 +49,10 @@ class _VerifyEmailViewState extends State<_VerifyEmailView> {
   @override
   void initState() {
     super.initState();
-    if (widget.email.isNotEmpty) _startCooldown(_defaultCooldown);
+    if (widget.email.isNotEmpty) {
+      _cooldown = _defaultCooldown;
+      _startTimer();
+    }
   }
 
   @override
@@ -60,19 +62,27 @@ class _VerifyEmailViewState extends State<_VerifyEmailView> {
     super.dispose();
   }
 
-  void _startCooldown(int seconds) {
+  void _startTimer() {
     _timer?.cancel();
-    final int safe = seconds <= 0 ? 0 : seconds;
-    setState(() => _cooldown = safe);
-    if (safe == 0) return;
     _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
       if (!mounted) {
         timer.cancel();
         return;
       }
-      setState(() => _cooldown = _cooldown - 1);
-      if (_cooldown <= 0) timer.cancel();
+      if (_cooldown <= 1) {
+        timer.cancel();
+        setState(() => _cooldown = 0);
+        return;
+      }
+      setState(() => _cooldown--);
     });
+  }
+
+  void _startCooldown(int seconds) {
+    _timer?.cancel();
+    final int safe = seconds <= 0 ? 0 : seconds;
+    setState(() => _cooldown = safe);
+    if (safe > 0) _startTimer();
   }
 
   Future<void> _submit() async {
@@ -92,8 +102,6 @@ class _VerifyEmailViewState extends State<_VerifyEmailView> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-
     if (widget.email.isEmpty) {
       return AuthScaffold(
         title: 'Verify your email',
@@ -139,61 +147,13 @@ class _VerifyEmailViewState extends State<_VerifyEmailView> {
               ),
             ],
           ),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                if (state.error != null) ...<Widget>[
-                  ErrorBanner(message: state.error!),
-                  const SizedBox(height: 16),
-                ],
-                const AuthHint(
-                  message: 'The code expires after 10 minutes. Check your spam folder if it does not arrive.',
-                  icon: Icons.mark_email_unread_outlined,
-                ),
-                const SizedBox(height: 18),
-                TextFormField(
-                  controller: _otp,
-                  enabled: !state.submitting,
-                  keyboardType: TextInputType.number,
-                  textAlign: TextAlign.center,
-                  maxLength: 6,
-                  autofocus: true,
-                  inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.digitsOnly,
-                  ],
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    letterSpacing: 10,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  validator: validateOtp,
-                  onFieldSubmitted: (_) => _submit(),
-                  decoration: const InputDecoration(
-                    labelText: 'Verification code',
-                    counterText: '',
-                    prefixIcon: Icon(Icons.pin_outlined),
-                  ),
-                ),
-                const SizedBox(height: 22),
-                PrimaryButton(
-                  label: 'Verify email',
-                  loading: state.submitting,
-                  onPressed: _submit,
-                ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: state.resending || _cooldown > 0 ? null : _resend,
-                  child: Text(
-                    _cooldown > 0
-                        ? 'Resend code in ${_cooldown}s'
-                        : state.resending
-                        ? 'Sending a new code…'
-                        : 'Resend code',
-                  ),
-                ),
-              ],
-            ),
+          child: VerifyEmailForm(
+            formKey: _formKey,
+            otpController: _otp,
+            state: state,
+            cooldown: _cooldown,
+            onSubmit: _submit,
+            onResend: () async => unawaited(_resend()),
           ),
         );
       },

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/ui/app_theme.dart';
 import '../../../../core/ui/app_typography.dart';
 
 class HistoryFilterCard extends StatelessWidget {
@@ -9,25 +10,30 @@ class HistoryFilterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Brightness brightness = Theme.of(context).brightness;
+    final bool isDark = brightness == Brightness.dark;
+
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      color: AppColors.cardBackground(brightness),
+      borderRadius: BorderRadius.circular(24),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(24),
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFD5E3F3)),
-            boxShadow: const <BoxShadow>[
-              BoxShadow(
-                color: Color(0x2B2878D0),
-                blurRadius: 8,
-                offset: Offset(0, 2),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColors.cardBorder(brightness)),
+            boxShadow: isDark
+                ? null
+                : const <BoxShadow>[
+                    BoxShadow(
+                      color: Color(0x0A0F172A),
+                      blurRadius: 20,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
           ),
           child: Row(
             children: <Widget>[

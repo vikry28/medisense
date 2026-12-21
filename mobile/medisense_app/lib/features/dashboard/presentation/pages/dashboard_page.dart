@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/di/service_locator.dart';
 import '../../../../core/models/measurement.dart';
 import '../../../../core/models/user.dart';
-import '../../../../core/realtime/realtime_service.dart';
+import '../../../../core/service/realtime_service.dart';
 import '../../../../core/ui/app_theme.dart';
 import '../../../../core/ui/app_typography.dart';
 import '../../../../core/ui/widgets/app_header.dart';
@@ -16,6 +16,7 @@ import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../devices/presentation/cubit/devices_cubit.dart';
 import '../cubit/dashboard_cubit.dart';
+import '../widgets/dashboard_ai_insights_section.dart';
 import '../widgets/dashboard_metric_filter.dart';
 import '../widgets/dashboard_vitals_section.dart';
 import '../widgets/doctor_device_card.dart';
@@ -68,11 +69,15 @@ class _DashboardViewState extends State<_DashboardView> {
   Future<void> _refresh() async {
     final DashboardCubit dashboard = context.read<DashboardCubit>();
     final AlertsCubit alerts = context.read<AlertsCubit>();
-    await Future.wait<void>(<Future<void>>[
-      dashboard.refresh(),
-      alerts.syncUnreadCount(),
-      context.read<DevicesCubit>().load(),
-    ]);
+    try {
+      await Future.wait<void>(<Future<void>>[
+        dashboard.refresh(),
+        alerts.syncUnreadCount(),
+        context.read<DevicesCubit>().load(),
+      ]);
+    } on Object {
+      // Child cubits report their own errors through state.
+    }
   }
 
   @override
@@ -206,6 +211,15 @@ class _DashboardViewState extends State<_DashboardView> {
                             onPressed: () =>
                                 context.push('/dashboard/telemetry'),
                           ),
+                          const SizedBox(height: 15),
+                          DashboardAiInsightsSection(
+                            latest: m,
+                            series: dashboard.series,
+                            unreadAlerts: context
+                                .watch<AlertsCubit>()
+                                .state
+                                .unreadCount,
+                          ),
                           RecentMeasurementsSection(
                             measurements: dashboard.recentMeasurements,
                             deviceCode: context
@@ -228,3 +242,4 @@ class _DashboardViewState extends State<_DashboardView> {
     );
   }
 }
+

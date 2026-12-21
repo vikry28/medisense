@@ -73,9 +73,11 @@ String? validateRequired(String? value, {String message = 'Required.'}) {
 /// so the auth feature does not need its own utils folder.
 String? validateAuthIdentifier(String? value) {
   final String identifier = value?.trim() ?? '';
-  if (!_authIdentifierPattern.hasMatch(identifier) &&
-      !identifier.startsWith('ID-')) {
-    return 'Email atau ID medis tidak valid';
+  if (identifier.isEmpty) {
+    return 'Email wajib diisi';
+  }
+  if (!_authIdentifierPattern.hasMatch(identifier)) {
+    return 'Masukkan alamat email yang valid';
   }
   return null;
 }

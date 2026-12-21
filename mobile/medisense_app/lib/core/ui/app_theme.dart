@@ -62,8 +62,8 @@ class AppColors {
 class AppRadii {
   const AppRadii._();
 
-  static const double card = 18;
-  static const double control = 14;
+  static const double card = 24;
+  static const double control = 16;
   static const double pill = 999;
 
   static const BorderRadius cardBorder = BorderRadius.all(
@@ -125,9 +125,13 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          backgroundColor: brightness == Brightness.dark
+              ? const Color(0xFF005CAB)
+              : const Color(0xFF22323A),
+          foregroundColor: Colors.white,
           minimumSize: const Size(0, 50),
           shape: const RoundedRectangleBorder(
-            borderRadius: AppRadii.controlBorder,
+            borderRadius: BorderRadius.all(Radius.circular(AppRadii.pill)),
           ),
           textStyle: text.labelLarge,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -137,10 +141,10 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 50),
           shape: const RoundedRectangleBorder(
-            borderRadius: AppRadii.controlBorder,
+            borderRadius: BorderRadius.all(Radius.circular(AppRadii.pill)),
           ),
           textStyle: text.labelLarge,
-          side: BorderSide(color: scheme.outlineVariant),
+          side: BorderSide(color: AppColors.cardBorder(brightness)),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         ),
       ),

@@ -60,9 +60,12 @@ class EcgHistoryCubit extends Cubit<EcgHistoryState> {
 
   final EcgRepository _repository;
   String? _deviceId;
+  int _loadToken = 0;
 
   Future<void> load({String? deviceId}) async {
+    if (isClosed) return;
     _deviceId = deviceId;
+    final int token = ++_loadToken;
     final EcgWindowPreset preset = state.preset;
     emit(state.copyWith(status: EcgHistoryStatus.loading, clearError: true));
 
@@ -77,7 +80,12 @@ class EcgHistoryCubit extends Cubit<EcgHistoryState> {
         limit: preset.seconds,
         maxPoints: math.min(5000, preset.seconds * 250),
       );
-      if (isClosed || preset != state.preset || deviceId != _deviceId) return;
+      if (isClosed ||
+          token != _loadToken ||
+          preset != state.preset ||
+          deviceId != _deviceId) {
+        return;
+      }
       emit(
         state.copyWith(
           status: EcgHistoryStatus.ready,
@@ -86,7 +94,12 @@ class EcgHistoryCubit extends Cubit<EcgHistoryState> {
         ),
       );
     } on Object catch (error) {
-      if (isClosed || preset != state.preset || deviceId != _deviceId) return;
+      if (isClosed ||
+          token != _loadToken ||
+          preset != state.preset ||
+          deviceId != _deviceId) {
+        return;
+      }
       emit(
         state.copyWith(
           status: EcgHistoryStatus.error,
@@ -102,7 +115,7 @@ class EcgHistoryCubit extends Cubit<EcgHistoryState> {
   Future<void> refresh() => load(deviceId: _deviceId);
 
   Future<void> setPreset(EcgWindowPreset preset) async {
-    if (preset == state.preset) return;
+    if (isClosed || preset == state.preset) return;
     emit(state.copyWith(preset: preset));
     await load(deviceId: _deviceId);
   }
