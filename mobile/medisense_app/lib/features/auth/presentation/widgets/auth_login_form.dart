@@ -43,13 +43,13 @@ class AuthLoginForm extends StatelessWidget {
         children: <Widget>[
           AppTextField(
             controller: identifierController,
-            label: 'Email',
-            hint: 'Masukkan email',
+            label: 'Email atau ID Medis',
+            hint: 'Masukkan email atau ID medis',
             prefixIcon: Icons.mail_outline,
             validator: validateAuthIdentifier,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
-            autofillHints: const <String>[AutofillHints.email],
+            autofillHints: const <String>[AutofillHints.username],
             enabled: !state.submitting,
             style: AppTextFieldStyle.auth,
           ),

@@ -16,6 +16,7 @@ import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../cubit/profile_cubit.dart';
 import '../widgets/passkey_setup_tile.dart';
+import '../widgets/profile_account_card.dart';
 import '../widgets/profile_hero_card.dart';
 import '../widgets/profile_preference_tile.dart';
 import '../widgets/profile_theme_card.dart';
@@ -76,7 +77,10 @@ class _ProfileView extends StatelessWidget {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
                   children: <Widget>[
-                    ProfileHeroCard(user: user),
+                    ProfileHeroCard(
+                      user: user,
+                      onEditTap: () => context.push('/profile/edit'),
+                    ),
                     const SizedBox(height: 16),
                     if (state.error != null) ...<Widget>[
                       ErrorBanner(
@@ -86,6 +90,14 @@ class _ProfileView extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                     ],
+                    ProfileAccountCard(
+                      name: user.name,
+                      email: user.email,
+                      timezone: user.timezone,
+                      createdAt: user.createdAt,
+                      onEditTap: () => context.push('/profile/edit'),
+                    ),
+                    const SizedBox(height: 16),
                     const ProfileThemeCard(),
                     const SizedBox(height: 16),
                     const NotificationPermissionCard(),

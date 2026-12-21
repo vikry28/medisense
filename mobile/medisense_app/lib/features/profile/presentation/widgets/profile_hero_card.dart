@@ -6,9 +6,14 @@ import '../../../../core/ui/app_typography.dart';
 import '../../../../core/ui/widgets/status_pill.dart';
 
 class ProfileHeroCard extends StatelessWidget {
-  const ProfileHeroCard({super.key, required this.user});
+  const ProfileHeroCard({
+    super.key,
+    required this.user,
+    required this.onEditTap,
+  });
 
   final User user;
+  final VoidCallback onEditTap;
 
   @override
   Widget build(BuildContext context) {
@@ -108,6 +113,21 @@ class ProfileHeroCard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.tonalIcon(
+              onPressed: onEditTap,
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text('Edit Profil'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
           ),
         ],
       ),
